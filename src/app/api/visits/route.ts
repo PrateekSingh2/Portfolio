@@ -13,6 +13,7 @@ export async function GET() {
   try {
     const res = await fetch(RTDB_URL, {
       cache: "no-store",
+      signal: AbortSignal.timeout(5000),
     });
 
     if (!res.ok) {
@@ -37,6 +38,7 @@ export async function POST() {
     // 1. Fetch current count
     const getRes = await fetch(RTDB_URL, {
       cache: "no-store",
+      signal: AbortSignal.timeout(5000),
     });
 
     let currentVisits = 0;
@@ -56,6 +58,7 @@ export async function POST() {
         "Content-Type": "application/json",
       },
       body: JSON.stringify(nextVisits),
+      signal: AbortSignal.timeout(5000),
     });
 
     if (!putRes.ok) {

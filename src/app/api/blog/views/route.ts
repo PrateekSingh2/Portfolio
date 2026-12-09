@@ -15,6 +15,7 @@ export async function GET() {
   try {
     const res = await fetch(BASE_URL, {
       cache: "no-store",
+      signal: AbortSignal.timeout(5000),
     });
 
     if (!res.ok) {

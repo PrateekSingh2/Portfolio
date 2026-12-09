@@ -119,7 +119,10 @@ export async function firestoreGetDoc<T>(
 
     const fetchOpts: RequestInit & {
       next?: { tags?: string[]; revalidate?: number | false };
-    } = { headers };
+    } = {
+      headers,
+      signal: AbortSignal.timeout(6000),
+    };
 
     if (options?.idToken) {
       fetchOpts.cache = "no-store";
@@ -159,7 +162,10 @@ export async function firestoreListDocs<T>(
 
     const fetchOpts: RequestInit & {
       next?: { tags?: string[]; revalidate?: number | false };
-    } = { headers };
+    } = {
+      headers,
+      signal: AbortSignal.timeout(6000),
+    };
 
     if (options?.idToken) {
       fetchOpts.cache = "no-store";
@@ -210,6 +216,7 @@ export async function firestoreSetDoc(
           fields: toFirestoreFields(data),
         }),
         cache: "no-store",
+        signal: AbortSignal.timeout(8000),
       },
     );
 
@@ -248,6 +255,7 @@ export async function firestoreDeleteDoc(
           Authorization: `Bearer ${idToken}`,
         },
         cache: "no-store",
+        signal: AbortSignal.timeout(8000),
       },
     );
 

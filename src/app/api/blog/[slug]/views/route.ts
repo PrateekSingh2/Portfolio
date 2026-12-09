@@ -31,6 +31,7 @@ export async function GET(
     const safeSlug = sanitizeSlug(slug);
     const res = await fetch(`${BASE_URL}/${safeSlug}/views.json`, {
       cache: "no-store",
+      signal: AbortSignal.timeout(5000),
     });
 
     if (!res.ok) {
@@ -69,6 +70,7 @@ export async function POST(
     // 1. Fetch current views for this specific article
     const getRes = await fetch(url, {
       cache: "no-store",
+      signal: AbortSignal.timeout(5000),
     });
 
     let currentViews = 0;
@@ -88,6 +90,7 @@ export async function POST(
         "Content-Type": "application/json",
       },
       body: JSON.stringify(nextViews),
+      signal: AbortSignal.timeout(5000),
     });
 
     if (!putRes.ok) {

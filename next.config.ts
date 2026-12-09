@@ -25,6 +25,10 @@ const nextConfig: NextConfig = {
   env: {
     NEXT_PUBLIC_GIT_COMMIT_SHA: getGitCommitHash(),
   },
+  experimental: {
+    // Prevent Windows Turbopack persistent .sst cache corruption across dev restarts & builds
+    turbopackFileSystemCacheForDev: false,
+  },
   images: {
     remotePatterns: [
       { protocol: "https", hostname: "skillicons.dev" },

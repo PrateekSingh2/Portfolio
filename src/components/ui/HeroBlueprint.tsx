@@ -232,6 +232,7 @@ export function HeroBlueprint() {
 
           {/* Ambient isometric background dashed projection lines (subtle parallax counter-drift) */}
           <motion.g
+            initial={{ x: 0, y: 0, opacity: 0.72 }}
             animate={{
               x: -parallaxX * 0.45,
               y: -parallaxY * 0.45,
