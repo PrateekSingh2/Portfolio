@@ -1,10 +1,12 @@
 import { MetadataRoute } from "next";
-import { getAllBlogPosts } from "@/lib/blogs";
+import { getBlogPostsMerged } from "@/lib/portfolioStore";
 
-export default function sitemap(): MetadataRoute.Sitemap {
+export const revalidate = 60;
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://prateekdev.me";
 
-  const posts = getAllBlogPosts();
+  const posts = await getBlogPostsMerged();
 
   const blogEntries: MetadataRoute.Sitemap = posts.map((post) => {
     let dateStr = new Date().toISOString();

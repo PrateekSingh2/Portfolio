@@ -1,13 +1,15 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
-import { Inter, JetBrains_Mono, Caveat } from "next/font/google";
+import { Inter, JetBrains_Mono, Caveat, Syne } from "next/font/google";
 import "./globals.css";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Navbar } from "@/components/layout/Navbar";
 import { ScrollProgress } from "@/components/ui/ScrollProgress";
+import { NavigationProgress } from "@/components/ui/NavigationProgress";
 
 import { Providers } from "@/components/providers/Providers";
 import { InteractiveBackground } from "@/components/ui/InteractiveBackground";
-import { CatFollower } from "@/components/ui/CatFollower";
+import { CursorReticle } from "@/components/ui/CursorReticle";
 import { ScrollToTop } from "@/components/ui/ScrollToTop";
 import { DeveloperTerminal } from "@/components/ui/DeveloperTerminal";
 
@@ -25,6 +27,12 @@ const caveat = Caveat({
   variable: "--font-caveat",
   subsets: ["latin"],
   weight: ["600", "700"],
+});
+
+const syne = Syne({
+  variable: "--font-display",
+  subsets: ["latin"],
+  weight: ["600", "700", "800"],
 });
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://prateekdev.me";
@@ -110,7 +118,8 @@ const jsonLd = {
       "@id": `${siteUrl}/#person`,
       name: "Prateek Singh",
       url: siteUrl,
-      image: `${siteUrl}/images/profile.png`,
+      image:
+        "https://res.cloudinary.com/dmmv8phgq/image/upload/v1796792595/portfolio/profile/ogjsp9uasepe5bikquur.png",
       jobTitle: "Software Systems Engineer & Competitive Programmer",
       knowsAbout: [
         "Distributed Systems",
@@ -150,7 +159,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${inter.variable} ${jetBrainsMono.variable} ${caveat.variable} antialiased`}
+      className={`${inter.variable} ${jetBrainsMono.variable} ${caveat.variable} ${syne.variable} antialiased`}
       suppressHydrationWarning
     >
       <head>
@@ -162,8 +171,11 @@ export default function RootLayout({
       <body className="min-h-screen bg-background text-foreground flex flex-col font-sans overflow-x-clip">
         <Providers>
           <InteractiveBackground />
+          <Suspense fallback={null}>
+            <NavigationProgress />
+          </Suspense>
           <div className="hidden lg:block">
-            <CatFollower />
+            <CursorReticle />
           </div>
           <ScrollToTop />
           <DeveloperTerminal />

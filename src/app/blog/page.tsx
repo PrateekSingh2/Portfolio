@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
-import { getAllBlogPosts } from "@/lib/blogs";
+import { getBlogPostsMerged, getProfileContent } from "@/lib/portfolioStore";
 import { BlogListClient } from "@/components/sections/BlogListClient";
+
+export const revalidate = 60;
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://prateekdev.me";
 
@@ -36,7 +38,12 @@ export const metadata: Metadata = {
   },
 };
 
-export default function BlogPage() {
-  const posts = getAllBlogPosts();
-  return <BlogListClient initialPosts={posts} />;
+export default async function BlogPage() {
+  const [posts, profile] = await Promise.all([
+    getBlogPostsMerged(),
+    getProfileContent(),
+  ]);
+  return (
+    <BlogListClient initialPosts={posts} profileAvatarUrl={profile.avatarUrl} />
+  );
 }

@@ -2,8 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 
 const RTDB_BASE =
   process.env.FIREBASE_RTDB_URL?.replace(/\/+$/, "") ||
-  "https://algolib-e0567-default-rtdb.asia-southeast1.firebasedatabase.app";
-const BASE_URL = `${RTDB_BASE}/Portfolio/Articles`;
+  process.env.NEXT_PUBLIC_FIREBASE_DATABASE_URL?.replace(/\/+$/, "") ||
+  "";
+const BASE_URL = RTDB_BASE ? `${RTDB_BASE}/Portfolio/Articles` : "";
 
 export const dynamic = "force-dynamic";
 
@@ -15,6 +16,9 @@ export async function GET(
   req: NextRequest,
   { params }: { params: Promise<{ slug: string }> },
 ) {
+  if (!BASE_URL) {
+    return NextResponse.json({ views: 0 });
+  }
   try {
     const { slug } = await params;
     if (!slug) {
@@ -47,6 +51,9 @@ export async function POST(
   req: NextRequest,
   { params }: { params: Promise<{ slug: string }> },
 ) {
+  if (!BASE_URL) {
+    return NextResponse.json({ views: 0 });
+  }
   try {
     const { slug } = await params;
     if (!slug) {

@@ -3,262 +3,120 @@
 import * as React from "react";
 import { useTheme } from "next-themes";
 import { preloadImages } from "@/lib/mediaCache";
+import { Cpu, Database, Globe, Layers, Boxes } from "lucide-react";
 import {
-  Cpu,
-  Database,
-  Globe,
-  Layers,
-  Boxes,
-} from "lucide-react";
+  FullScreenBand,
+  SectionHeaderBand,
+} from "@/components/ui/ArchitecturalLayout";
+import {
+  DEFAULT_PROFILE_CONTENT,
+  type SkillItemData,
+} from "@/lib/portfolioDefaults";
 
-export interface SkillItem {
-  id: string;
-  name: string;
-  slug?: string;
-  customLogoUrl?: string;
-  description: string;
-  proficiency: "Expert" | "Advanced" | "Proficient";
+export interface SkillItem extends SkillItemData {
   customIcon?: React.ReactNode;
 }
 
-const MONO_SLUGS = new Set([
-  "nextdotjs",
-  "github",
-  "express",
-]);
+const ICON_MAP: Record<
+  NonNullable<SkillItemData["iconKey"]>,
+  React.ReactNode
+> = {
+  layers: <Layers className="w-3.5 h-3.5" />,
+  boxes: <Boxes className="w-3.5 h-3.5" />,
+  cpu: <Cpu className="w-3.5 h-3.5" />,
+  database: <Database className="w-3.5 h-3.5" />,
+  globe: <Globe className="w-3.5 h-3.5" />,
+};
 
-// Merged, interview-centric technical stack for engineering showcase
-const SKILL_DATABASE: SkillItem[] = [
-  // Core Languages
-  {
-    id: "cpp",
-    name: "C++",
-    slug: "cplusplus",
-    proficiency: "Expert",
-    description:
-      "STL containers, pointers & memory management, low-level algorithm optimization, competitive programming.",
-  },
-  {
-    id: "java",
-    name: "Java",
-    customLogoUrl:
-      "https://raw.githubusercontent.com/devicons/devicon/master/icons/java/java-original.svg",
-    proficiency: "Advanced",
-    description:
-      "OOP design patterns, JVM memory model, multi-threading & concurrency, collections framework.",
-  },
-  {
-    id: "python",
-    name: "Python",
-    slug: "python",
-    proficiency: "Expert",
-    description:
-      "Data structures, asynchronous programming, backend APIs, automation, AI/ML scripting.",
-  },
-  {
-    id: "ts",
-    name: "TypeScript",
-    slug: "typescript",
-    proficiency: "Expert",
-    description:
-      "Strict typing, generics, utility types, AST transformations, enterprise fullstack development.",
-  },
-  {
-    id: "js",
-    name: "JavaScript",
-    customLogoUrl: "/icons/javascript.svg",
-    proficiency: "Expert",
-    description:
-      "V8 engine, event loop execution model, closures, async/await, DOM & web APIs.",
-  },
+const MONO_SLUGS = new Set(["nextdotjs", "github", "express"]);
 
-  // Fullstack & Backend Core
-  {
-    id: "react",
-    name: "React",
-    customLogoUrl: "/icons/react.svg",
-    proficiency: "Expert",
-    description:
-      "Fiber reconciler, custom hooks, component lifecycle, virtual DOM tuning, state management.",
-  },
-  {
-    id: "nextjs",
-    name: "Next.js",
-    slug: "nextdotjs",
-    proficiency: "Expert",
-    description:
-      "App Router, Server Components (RSC), SSR & SSG pipelines, edge runtime optimization.",
-  },
-  {
-    id: "nodejs",
-    name: "Node.js",
-    customLogoUrl: "/icons/nodejs.svg",
-    proficiency: "Advanced",
-    description:
-      "Event-driven asynchronous I/O, streams & buffers, cluster module, REST microservices.",
-  },
-  {
-    id: "express",
-    name: "Express",
-    slug: "express",
-    proficiency: "Advanced",
-    description:
-      "RESTful architecture, middleware pipelines, route handling, JWT auth security.",
-  },
+type StackCategoryKey =
+  "language" | "ai" | "frontend" | "backend" | "cloud" | "systems";
 
-  // Databases & Storage
-  {
-    id: "postgres",
-    name: "PostgreSQL",
-    slug: "postgresql",
-    proficiency: "Advanced",
-    description:
-      "ACID transactions, relational schema design, indexing (B-Tree/GIN), query planning & optimization.",
-  },
-  {
-    id: "mongodb",
-    name: "MongoDB",
-    slug: "mongodb",
-    proficiency: "Advanced",
-    description:
-      "NoSQL document modeling, aggregation pipelines, replica sets, indexing strategies.",
-  },
-
-  // CS Fundamentals & Systems Engineering
-  {
-    id: "sysdesign",
-    name: "System Design",
-    customIcon: <Layers className="w-5 h-5" />,
-    proficiency: "Advanced",
-    description:
-      "Distributed systems, horizontal scaling, caching strategies (Redis), load balancing, CAP theorem, microservices.",
-  },
-  {
-    id: "oops",
-    name: "OOPs",
-    customIcon: <Boxes className="w-5 h-5" />,
-    proficiency: "Expert",
-    description:
-      "Abstraction, encapsulation, inheritance, polymorphism, SOLID principles, design patterns.",
-  },
-  {
-    id: "os",
-    name: "OS & Kernel",
-    customIcon: <Cpu className="w-5 h-5" />,
-    proficiency: "Advanced",
-    description:
-      "Process scheduling, IPC, virtual memory & paging, multi-threading, synchronization & deadlocks.",
-  },
-  {
-    id: "dbms",
-    name: "DBMS Core",
-    customIcon: <Database className="w-5 h-5" />,
-    proficiency: "Advanced",
-    description:
-      "B+ trees, concurrency control (2PL, MVCC), Write-Ahead Logging (WAL), relational normalization.",
-  },
-  {
-    id: "cn",
-    name: "Networks",
-    customIcon: <Globe className="w-5 h-5" />,
-    proficiency: "Advanced",
-    description:
-      "OSI & TCP/IP models, HTTP/1.1 vs HTTP/2/3, WebSockets, TLS/SSL handshake, DNS resolution.",
-  },
-
-  // AI & GenAI Systems
-  {
-    id: "langchain",
-    name: "LangChain",
-    customLogoUrl: "/icons/langchain.svg",
-    proficiency: "Advanced",
-    description:
-      "LLM chains, prompt templates, LCEL composition, retrieval pipelines, tool calling.",
-  },
-  {
-    id: "langgraph",
-    name: "LangGraph",
-    customLogoUrl: "/icons/langgraph.svg",
-    proficiency: "Advanced",
-    description:
-      "Cyclic agentic workflows, multi-agent coordination, human-in-the-loop, stateful graph execution.",
-  },
-  {
-    id: "rag-vector",
-    name: "RAG / Vector DB",
-    customLogoUrl: "/icons/rag-vector.svg",
-    proficiency: "Advanced",
-    description:
-      "Vector embeddings, cosine similarity, semantic search, hybrid re-ranking, chunking strategies.",
-  },
-
-  // Cloud & DevOps Infrastructure
-  {
-    id: "docker",
-    name: "Docker",
-    slug: "docker",
-    proficiency: "Advanced",
-    description:
-      "Container virtualization, multi-stage Dockerfiles, network isolation, compose orchestrations.",
-  },
-  {
-    id: "kubernetes",
-    name: "Kubernetes",
-    slug: "kubernetes",
-    proficiency: "Proficient",
-    description:
-      "Pod lifecycle, deployments, Services & Ingress, horizontal pod autoscaling (HPA), cluster architecture.",
-  },
-  {
-    id: "aws-ec2",
-    name: "AWS EC2",
-    customLogoUrl: "/icons/aws-ec2.svg",
-    proficiency: "Advanced",
-    description:
-      "Virtual compute instances, VPC networking, security groups, auto-scaling, cloud architecture.",
-  },
-  {
-    id: "aws-s3",
-    name: "AWS S3",
-    customLogoUrl: "/icons/aws-s3.svg",
-    proficiency: "Advanced",
-    description:
-      "Object storage architecture, bucket policies, CORS, lifecycle management, static asset hosting.",
-  },
-  {
-    id: "linux",
-    name: "Linux",
-    customLogoUrl: "/icons/linux.svg",
-    proficiency: "Advanced",
-    description:
-      "Shell scripting (Bash), systemctl service management, permissions & ACLs, process debugging (top/htop/strace).",
-  },
-  {
-    id: "git",
-    name: "Git",
-    slug: "git",
-    proficiency: "Expert",
-    description:
-      "Internal DAG architecture, branch & rebase strategies, merge conflict resolution, submodules.",
-  },
-  {
-    id: "github",
-    name: "GitHub",
-    slug: "github",
-    proficiency: "Expert",
-    description:
-      "CI/CD pipelines with GitHub Actions, PR review workflows, release management, security scanning.",
-  },
+const STACK_CATEGORY_DEFS: Array<{
+  key: StackCategoryKey;
+  label: string;
+}> = [
+  { key: "language", label: "Languages" },
+  { key: "ai", label: "AI & LLM" },
+  { key: "frontend", label: "Frontend" },
+  { key: "backend", label: "Backend & DB" },
+  { key: "cloud", label: "Cloud & DevOps" },
+  { key: "systems", label: "CS Core & Systems" },
 ];
 
-function SkillBadge({
+function classifySkillCategory(skill: SkillItemData): StackCategoryKey {
+  const id = skill.id.toLowerCase().trim();
+  const slug = (skill.slug || "").toLowerCase().trim();
+  const name = skill.name.toLowerCase().trim();
+  const combined = `${id} ${slug} ${name}`;
+
+  if (
+    ["cpp", "java", "python", "ts", "js", "golang", "go", "rust"].includes(
+      id,
+    ) ||
+    /\b(c\+\+|java|python|typescript|javascript|golang|rust)\b/.test(combined)
+  ) {
+    return "language";
+  }
+
+  if (
+    ["langchain", "langgraph", "rag-vector"].includes(id) ||
+    /\b(langchain|langgraph|rag|vector|llm|genai|openai|anthropic|claude|gemini|cursor)\b/.test(
+      combined,
+    )
+  ) {
+    return "ai";
+  }
+
+  if (
+    ["react", "nextjs"].includes(id) ||
+    /\b(react|next\.?js|nextdotjs|tailwind|shadcn|radix|framer|motion|css|html|redux|zustand|expo)\b/.test(
+      combined,
+    )
+  ) {
+    return "frontend";
+  }
+
+  if (
+    ["nodejs", "express", "postgres", "mongodb"].includes(id) ||
+    /\b(node\.?js|express|fastapi|django|flask|postgres|postgresql|mongodb|mysql|redis|sqlite|prisma|supabase|firebase|graphql|nginx)\b/.test(
+      combined,
+    )
+  ) {
+    return "backend";
+  }
+
+  if (
+    [
+      "docker",
+      "kubernetes",
+      "aws-ec2",
+      "aws-s3",
+      "linux",
+      "git",
+      "github",
+    ].includes(id) ||
+    /\b(docker|kubernetes|k8s|aws|azure|gcp|linux|git|github|vercel|netlify)\b/.test(
+      combined,
+    )
+  ) {
+    return "cloud";
+  }
+
+  return "systems";
+}
+
+function SkillChip({
   skill,
   isDark,
-  align = "center",
+  isSelected,
+  onSelect,
 }: {
   skill: SkillItem;
   isDark: boolean;
-  align?: "left" | "center" | "right";
+  isSelected: boolean;
+  onSelect: () => void;
 }) {
   const [imgError, setImgError] = React.useState(false);
 
@@ -271,97 +129,152 @@ function SkillBadge({
       : null;
 
   return (
-    <div className="relative group/tech">
-      <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-transparent border border-black/10 dark:border-white/10 hover:border-black/30 dark:hover:border-white/40 hover:bg-black/[0.02] dark:hover:bg-white/[0.03] flex items-center justify-center p-2 sm:p-2.5 transition-all duration-200 hover:scale-105 shadow-sm">
+    <button
+      type="button"
+      onMouseEnter={onSelect}
+      onFocus={onSelect}
+      onClick={onSelect}
+      aria-pressed={isSelected}
+      className={`group/chip inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[5px] border text-xs font-sans font-medium transition-all duration-150 cursor-pointer select-none ${
+        isSelected
+          ? "border-primary/50 bg-primary/[0.08] dark:bg-primary/[0.14] text-foreground shadow-2xs"
+          : "border-black/[0.1] dark:border-white/[0.12] bg-white/[0.18] dark:bg-white/[0.03] hover:border-black/25 dark:hover:border-white/25 hover:bg-white/[0.35] dark:hover:bg-white/[0.06] text-foreground/90"
+      }`}
+    >
+      <span className="w-3.5 h-3.5 flex items-center justify-center shrink-0">
         {iconUrl && !imgError ? (
           <img
             src={iconUrl}
-            alt={skill.name}
+            alt=""
             onError={() => setImgError(true)}
-            className="w-full h-full object-contain transition-transform duration-200 group-hover/tech:scale-110"
+            className="w-3.5 h-3.5 object-contain opacity-85 group-hover/chip:opacity-100 transition-opacity"
             loading="lazy"
           />
-        ) : skill.customIcon ? (
-          <div className="w-full h-full flex items-center justify-center text-muted-foreground group-hover/tech:text-foreground transition-colors [&>svg]:w-5 [&>svg]:h-5 sm:[&>svg]:w-6 sm:[&>svg]:h-6">
-            {skill.customIcon}
-          </div>
+        ) : skill.customIcon || (skill.iconKey && ICON_MAP[skill.iconKey]) ? (
+          <span className="text-muted-foreground group-hover/chip:text-foreground transition-colors flex items-center justify-center">
+            {skill.customIcon ||
+              (skill.iconKey ? ICON_MAP[skill.iconKey] : null)}
+          </span>
         ) : (
-          <span className="text-xs font-mono font-bold text-muted-foreground">
+          <span className="text-[9px] font-mono font-bold text-muted-foreground">
             {skill.name.slice(0, 2).toUpperCase()}
           </span>
         )}
-      </div>
-
-      {/* Clean Tooltip with intelligent alignment preventing cutoffs */}
-      <div
-        className={`absolute -top-9 pointer-events-none opacity-0 group-hover/tech:opacity-100 transition-all duration-150 ease-out transform translate-y-1 group-hover/tech:translate-y-0 z-30 drop-shadow-md ${
-          align === "left"
-            ? "left-0 translate-x-0"
-            : align === "right"
-            ? "right-0 translate-x-0"
-            : "left-1/2 -translate-x-1/2"
-        }`}
-      >
-        <div className="px-2 py-0.5 rounded-md bg-zinc-900/95 dark:bg-zinc-800/95 text-white text-[10.5px] font-mono font-medium whitespace-nowrap border border-white/10 shadow-lg">
-          {skill.name}
-        </div>
-        <div
-          className={`w-1.5 h-1.5 bg-zinc-900/95 dark:bg-zinc-800/95 rotate-45 -mt-0.5 border-r border-b border-white/10 ${
-            align === "left"
-              ? "ml-3.5"
-              : align === "right"
-              ? "mr-3.5 ml-auto"
-              : "mx-auto"
-          }`}
-        />
-      </div>
-    </div>
+      </span>
+      <span className="whitespace-nowrap leading-none">{skill.name}</span>
+    </button>
   );
 }
 
-export function CoreSkills() {
+export function CoreSkills({
+  skills = DEFAULT_PROFILE_CONTENT.skills,
+}: {
+  skills?: SkillItemData[];
+}) {
   const { resolvedTheme } = useTheme();
   const isDark = resolvedTheme === "dark";
+  const [activeSkillId, setActiveSkillId] = React.useState<string>(
+    skills[0]?.id || "",
+  );
+
+  const groupedRows = React.useMemo(() => {
+    const buckets: Record<StackCategoryKey, SkillItemData[]> = {
+      language: [],
+      ai: [],
+      frontend: [],
+      backend: [],
+      cloud: [],
+      systems: [],
+    };
+    for (const s of skills) {
+      buckets[classifySkillCategory(s)].push(s);
+    }
+    return STACK_CATEGORY_DEFS.map((def) => ({
+      ...def,
+      items: buckets[def.key],
+    })).filter((row) => row.items.length > 0);
+  }, [skills]);
+
+  const activeSkill = React.useMemo(
+    () => skills.find((s) => s.id === activeSkillId) || skills[0],
+    [skills, activeSkillId],
+  );
 
   React.useEffect(() => {
-    // Preload all SVG icons into memory cache for zero latency
-    const urls = SKILL_DATABASE.map((s) => {
-      if (s.customLogoUrl) return s.customLogoUrl;
-      if (!s.slug) return null;
-      return MONO_SLUGS.has(s.slug)
-        ? `https://cdn.simpleicons.org/${s.slug}/${isDark ? "ffffff" : "000000"}`
-        : `https://cdn.simpleicons.org/${s.slug}`;
-    }).filter(Boolean) as string[];
+    const urls = skills
+      .map((s) => {
+        if (s.customLogoUrl) return s.customLogoUrl;
+        if (!s.slug) return null;
+        return MONO_SLUGS.has(s.slug)
+          ? `https://cdn.simpleicons.org/${s.slug}/${isDark ? "ffffff" : "000000"}`
+          : `https://cdn.simpleicons.org/${s.slug}`;
+      })
+      .filter(Boolean) as string[];
     preloadImages(urls);
-  }, [isDark]);
+  }, [isDark, skills]);
 
   return (
-    <section
-      className="py-14 px-4 max-w-3xl mx-auto w-full relative"
-      id="skills"
-    >
-      {/* Section Title */}
-      <h2 className="text-2xl sm:text-3xl font-bold font-sans tracking-tight text-foreground mb-6">
-        Skills &amp; Tech Stack
-      </h2>
+    <section className="w-full relative scroll-mt-24" id="skills">
+      <SectionHeaderBand
+        title="Stack"
+        rightSlot={
+          <span className="text-[11px] font-mono text-muted-foreground/75 hidden sm:inline">
+            Hover or tap any chip to inspect spec
+          </span>
+        }
+      />
 
-      {/* Pure Logos Row - Matching Experience Section Tech Stack Holding */}
-      <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
-        {SKILL_DATABASE.map((skill, idx) => (
-          <SkillBadge
-            key={skill.id}
-            skill={skill}
-            isDark={isDark}
-            align={
-              idx === 0
-                ? "left"
-                : idx === SKILL_DATABASE.length - 1
-                ? "right"
-                : "center"
-            }
-          />
-        ))}
-      </div>
+      <FullScreenBand>
+        <div className="divide-y divide-dashed divide-black/[0.08] dark:divide-white/[0.09]">
+          {groupedRows.map((row, idx) => (
+            <div
+              key={row.key}
+              className="grid grid-cols-1 sm:grid-cols-[195px_1fr] items-stretch"
+            >
+              {/* Left Index + Category Label */}
+              <div className="px-3.5 sm:px-5 pt-3 pb-1.5 sm:py-3.5 sm:border-r sm:border-dashed border-black/[0.08] dark:border-white/[0.09] flex items-center gap-2.5 font-sans">
+                <span className="font-mono text-xs text-muted-foreground/65 tabular-nums">
+                  {String(idx + 1).padStart(2, "0")}
+                </span>
+                <span className="text-xs sm:text-[13px] font-medium text-foreground/85">
+                  {row.label}
+                </span>
+              </div>
+
+              {/* Right Wrapped Chip List */}
+              <div className="px-3.5 sm:px-5 pb-3.5 pt-1 sm:py-3.5 flex flex-wrap items-center gap-1.5 sm:gap-2">
+                {row.items.map((skill) => (
+                  <SkillChip
+                    key={skill.id}
+                    skill={skill}
+                    isDark={isDark}
+                    isSelected={activeSkill?.id === skill.id}
+                    onSelect={() => setActiveSkillId(skill.id)}
+                  />
+                ))}
+              </div>
+            </div>
+          ))}
+
+          {/* Interactive Spec Inspector Bar */}
+          {activeSkill && (
+            <div className="px-3.5 sm:px-5 py-2.5 bg-white/[0.04] dark:bg-white/[0.02] flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 sm:gap-3 text-xs">
+              <div className="flex items-center gap-2 shrink-0 font-mono">
+                <span className="w-1.5 h-1.5 rounded-full bg-primary shrink-0" />
+                <span className="font-bold text-foreground">
+                  {activeSkill.name}
+                </span>
+                <span className="px-1.5 py-0.5 rounded border border-primary/25 bg-primary/10 text-primary text-[10px] font-semibold">
+                  {activeSkill.proficiency}
+                </span>
+              </div>
+              <p className="text-muted-foreground font-sans text-xs leading-snug sm:text-right">
+                {activeSkill.description}
+              </p>
+            </div>
+          )}
+        </div>
+      </FullScreenBand>
     </section>
   );
 }

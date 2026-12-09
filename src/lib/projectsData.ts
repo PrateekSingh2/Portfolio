@@ -22,7 +22,8 @@ export const PROJECTS_DATA: Project[] = [
     title: "Schema AI: AI Development & NLP Engine",
     category: "AI/ML/DL",
     featured: true,
-    thumbnail: "/images/projects/schema-ai.png",
+    thumbnail:
+      "https://res.cloudinary.com/dmmv8phgq/image/upload/v1796756216/portfolio/projects/oloxy16u0uor7y9py6cf.png",
     shortDesc:
       "Intelligent natural language to SQL/GraphQL translation engine utilizing LangGraph and Vector RAG for context-aware generative AI query outputs.",
     description:

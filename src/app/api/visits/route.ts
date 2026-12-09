@@ -2,10 +2,14 @@ import { NextResponse } from "next/server";
 
 const RTDB_BASE =
   process.env.FIREBASE_RTDB_URL?.replace(/\/+$/, "") ||
-  "https://algolib-e0567-default-rtdb.asia-southeast1.firebasedatabase.app";
-const RTDB_URL = `${RTDB_BASE}/Portfolio/Visits.json`;
+  process.env.NEXT_PUBLIC_FIREBASE_DATABASE_URL?.replace(/\/+$/, "") ||
+  "";
+const RTDB_URL = RTDB_BASE ? `${RTDB_BASE}/Portfolio/Visits.json` : "";
 
 export async function GET() {
+  if (!RTDB_URL) {
+    return NextResponse.json({ visits: 0 });
+  }
   try {
     const res = await fetch(RTDB_URL, {
       cache: "no-store",
@@ -26,6 +30,9 @@ export async function GET() {
 }
 
 export async function POST() {
+  if (!RTDB_URL) {
+    return NextResponse.json({ visits: 0 });
+  }
   try {
     // 1. Fetch current count
     const getRes = await fetch(RTDB_URL, {

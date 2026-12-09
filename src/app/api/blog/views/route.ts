@@ -2,12 +2,16 @@ import { NextResponse } from "next/server";
 
 const RTDB_BASE =
   process.env.FIREBASE_RTDB_URL?.replace(/\/+$/, "") ||
-  "https://algolib-e0567-default-rtdb.asia-southeast1.firebasedatabase.app";
-const BASE_URL = `${RTDB_BASE}/Portfolio/Articles.json`;
+  process.env.NEXT_PUBLIC_FIREBASE_DATABASE_URL?.replace(/\/+$/, "") ||
+  "";
+const BASE_URL = RTDB_BASE ? `${RTDB_BASE}/Portfolio/Articles.json` : "";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
+  if (!BASE_URL) {
+    return NextResponse.json({ views: {} });
+  }
   try {
     const res = await fetch(BASE_URL, {
       cache: "no-store",

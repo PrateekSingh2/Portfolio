@@ -2,29 +2,16 @@
 
 import * as React from "react";
 import Link from "next/link";
-import {
-  ArrowLeft,
-  Compass,
-  BookOpen,
-  FolderKanban,
-  Mail,
-} from "lucide-react";
+import { usePathname } from "next/navigation";
+import { ArrowLeft, Compass, BookOpen, FolderKanban, Mail } from "lucide-react";
 import { Footer } from "@/components/layout/Footer";
 
 export default function NotFound() {
-  const [mounted, setMounted] = React.useState(false);
-  const [currentPath, setCurrentPath] = React.useState<string>("");
-
-  React.useEffect(() => {
-    setMounted(true);
-    if (typeof window !== "undefined") {
-      setCurrentPath(window.location.pathname);
-    }
-  }, []);
+  const currentPath = usePathname();
 
   return (
-    <div className="min-h-screen flex flex-col justify-between pt-28 sm:pt-36 pb-8 px-4 sm:px-6 font-sans">
-      <div className="max-w-xl mx-auto w-full flex flex-col items-center text-center my-auto relative">
+    <div className="min-h-screen flex flex-col justify-between pt-[68px] font-sans">
+      <main className="max-w-xl mx-auto w-full flex-1 flex flex-col items-center justify-center text-center px-4 py-8 sm:py-12 relative">
         {/* Ambient atmospheric aura in background */}
         <div
           className="absolute -top-16 left-1/2 -translate-x-1/2 w-72 h-72 sm:w-96 sm:h-96 rounded-full bg-gradient-to-tr from-sky-400/20 via-indigo-500/15 to-purple-500/20 dark:from-sky-500/15 dark:via-cyan-400/10 dark:to-indigo-500/15 blur-3xl -z-10 pointer-events-none"
@@ -50,14 +37,15 @@ export default function NotFound() {
         </h2>
         <p className="text-sm sm:text-[15px] text-muted-foreground max-w-md mx-auto leading-relaxed mb-8 font-sans">
           The page you&apos;re searching for{" "}
-          {mounted && currentPath ? (
+          {currentPath ? (
             <code className="px-1.5 py-0.5 rounded bg-muted/80 text-primary font-mono text-xs border border-black/5 dark:border-white/5 break-all">
               {currentPath}
             </code>
           ) : (
             "here"
           )}{" "}
-          doesn&apos;t exist, has been moved, or the link may be broken. Let&apos;s get you back on track.
+          doesn&apos;t exist, has been moved, or the link may be broken.
+          Let&apos;s get you back on track.
         </p>
 
         {/* Clean, Tasteful Recovery Action Buttons (No Terminal) */}
@@ -98,7 +86,7 @@ export default function NotFound() {
             </Link>
           </div>
         </div>
-      </div>
+      </main>
 
       {/* Global Footer */}
       <Footer />

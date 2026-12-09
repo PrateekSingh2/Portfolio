@@ -42,7 +42,8 @@ async function getOrDecodeAudioBuffer(): Promise<{
   try {
     const AudioCtx =
       window.AudioContext ||
-      (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      (window as unknown as { webkitAudioContext: typeof AudioContext })
+        .webkitAudioContext;
     if (!AudioCtx) return null;
 
     if (!sharedAudioCtx) {
@@ -62,7 +63,9 @@ async function getOrDecodeAudioBuffer(): Promise<{
         for (let i = 0; i < len; i++) {
           bytes[i] = binaryString.charCodeAt(i);
         }
-        decodedClickBuffer = await sharedAudioCtx.decodeAudioData(bytes.buffer.slice(0));
+        decodedClickBuffer = await sharedAudioCtx.decodeAudioData(
+          bytes.buffer.slice(0),
+        );
       } finally {
         isDecoding = false;
       }
@@ -79,6 +82,10 @@ export function HeroBlueprint() {
   const [mousePos, setMousePos] = React.useState({ x: 270, y: 165 });
   const [isHovered, setIsHovered] = React.useState(false);
   const [clicked, setClicked] = React.useState(false);
+  const [clickRipples, setClickRipples] = React.useState<
+    Array<{ id: number; x: number; y: number }>
+  >([]);
+  const rippleIdRef = React.useRef(0);
 
   // Pre-warm the mechanical switch audio buffer on mount so clicks trigger instantaneously
   React.useEffect(() => {
@@ -135,200 +142,284 @@ export function HeroBlueprint() {
     }
   };
 
-  // Clicking on P, S, OR the space between them triggers the sound & spring animation together
-  const handleArtClick = (e: React.MouseEvent) => {
+  // Clicking on P, S, OR the space between them triggers the sound, spring scale, and acoustic ripple wave
+  const handleArtClick = (e: React.MouseEvent<SVGGElement>) => {
     e.stopPropagation();
     playMechanicalClickSound();
     setClicked(true);
     setTimeout(() => setClicked(false), 320);
+
+    if (svgRef.current) {
+      const rect = svgRef.current.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        const x = ((e.clientX - rect.left) / rect.width) * 540;
+        const y = ((e.clientY - rect.top) / rect.height) * 330;
+        rippleIdRef.current += 1;
+        const id = rippleIdRef.current;
+        setClickRipples((prev) => [...prev.slice(-3), { id, x, y }]);
+        setTimeout(() => {
+          setClickRipples((prev) => prev.filter((r) => r.id !== id));
+        }, 700);
+      }
+    }
   };
 
   const uniqueId = "hero-ps-grand";
+  const parallaxX = isHovered ? ((mousePos.x - 270) / 270) * 5.5 : 0;
+  const parallaxY = isHovered ? ((mousePos.y - 165) / 165) * 4 : 0;
 
   return (
-    <figure className="relative w-full max-w-[340px] xs:max-w-[400px] sm:max-w-[450px] mx-auto mb-4 sm:mb-5 select-none outline-none focus:outline-none [-webkit-tap-highlight-color:transparent]">
-      <svg
-        ref={svgRef}
-        onMouseMove={handleMouseMove}
-        onTouchMove={handleTouchMove}
-        onMouseEnter={() => {
-          setIsHovered(true);
-          getOrDecodeAudioBuffer().catch(() => {});
-        }}
-        onMouseLeave={() => setIsHovered(false)}
-        viewBox="0 0 540 330"
-        fill="none"
-        xmlns="http://www.w3.org/2000/svg"
-        aria-hidden="true"
-        className="h-auto w-full touch-manipulation overflow-visible outline-none focus:outline-none select-none [-webkit-tap-highlight-color:transparent] [--pattern:color-mix(in_oklab,var(--foreground)_14%,var(--background))] [--stroke:color-mix(in_oklab,var(--foreground)_18%,var(--background))] [--stroke-line:color-mix(in_oklab,var(--foreground)_8%,var(--background))]"
-        style={{ outline: "none" }}
-      >
-        <defs>
-          {/* Architectural diagonal hatching pattern for top faces */}
-          <pattern
-            id={`${uniqueId}-pattern`}
-            x="0"
-            y="0"
-            width="8"
-            height="8"
-            patternUnits="userSpaceOnUse"
+    <figure className="relative w-full py-0 select-none outline-none focus:outline-none [-webkit-tap-highlight-color:transparent]">
+      <div className="relative w-full max-w-[360px] xs:max-w-[420px] sm:max-w-[485px] md:max-w-[515px] mx-auto sm:ml-auto sm:mr-4 md:mr-6">
+        <svg
+          ref={svgRef}
+          onMouseMove={handleMouseMove}
+          onTouchMove={handleTouchMove}
+          onMouseEnter={() => {
+            setIsHovered(true);
+            getOrDecodeAudioBuffer().catch(() => {});
+          }}
+          onMouseLeave={() => setIsHovered(false)}
+          viewBox="0 0 540 330"
+          fill="none"
+          xmlns="http://www.w3.org/2000/svg"
+          aria-hidden="true"
+          className="h-auto w-full touch-manipulation overflow-visible outline-none focus:outline-none select-none [-webkit-tap-highlight-color:transparent] [--pattern:color-mix(in_oklab,var(--foreground)_20%,var(--background))] [--stroke:color-mix(in_oklab,var(--foreground)_26%,var(--background))] [--stroke-line:color-mix(in_oklab,var(--foreground)_18%,var(--background))]"
+          style={{ outline: "none" }}
+        >
+          <defs>
+            {/* Architectural diagonal hatching pattern for top faces */}
+            <pattern
+              id={`${uniqueId}-pattern`}
+              x="0"
+              y="0"
+              width="8"
+              height="8"
+              patternUnits="userSpaceOnUse"
+            >
+              <path
+                d="M-1 1l2 -2M0 8l8 -8M7 9l2 -2"
+                stroke="var(--pattern)"
+                strokeWidth="0.8"
+              />
+            </pattern>
+
+            {/* Interactive cursor tracking spotlight gradient */}
+            <radialGradient
+              id={`${uniqueId}-radial`}
+              r="190"
+              gradientUnits="userSpaceOnUse"
+              cx={mousePos.x}
+              cy={mousePos.y}
+            >
+              <stop
+                offset="0%"
+                className="dark:[stop-color:#38bdf8] [stop-color:#2563eb]"
+                stopOpacity="0.95"
+              />
+              <stop
+                offset="45%"
+                className="dark:[stop-color:#0ea5e9] [stop-color:#0284c7]"
+                stopOpacity="0.55"
+              />
+              <stop
+                offset="100%"
+                className="dark:[stop-color:#000000] [stop-color:#ffffff]"
+                stopOpacity="0"
+              />
+            </radialGradient>
+          </defs>
+
+          {/* Ambient isometric background dashed projection lines (subtle parallax counter-drift) */}
+          <motion.g
+            animate={{
+              x: -parallaxX * 0.45,
+              y: -parallaxY * 0.45,
+              opacity: isHovered ? 1 : 0.72,
+            }}
+            transition={{ type: "spring", stiffness: 180, damping: 24 }}
+            stroke="var(--stroke-line)"
+            strokeWidth="0.9"
+            strokeDasharray="4 3"
+            className="pointer-events-none"
           >
-            <path
-              d="M-1 1l2 -2M0 8l8 -8M7 9l2 -2"
-              stroke="var(--pattern)"
+            {/* Diagonal axis passing through the characters along the isometric grid */}
+            <path d="M56.08 276.5L483.9 29.5" />
+            <path d="M39.63 115.0L335.81 286.0" />
+            <path d="M204.17 20.0L500.36 191.0" />
+          </motion.g>
+
+          {/* Architectural 30° Isometric Angle Callout */}
+          <g className="pointer-events-none select-none opacity-85">
+            {/* Horizontal reference line from top-right vertex of S */}
+            <line
+              x1="335.81"
+              y1="20.0"
+              x2="472"
+              y2="20.0"
+              stroke="var(--stroke)"
               strokeWidth="0.8"
+              strokeDasharray="3 2"
             />
-          </pattern>
+            {/* 30° arc between horizontal (0°) and isometric edge (30° down) */}
+            <path
+              d="M 418 20 A 82 82 0 0 1 407 61"
+              fill="none"
+              stroke="var(--stroke)"
+              strokeWidth="0.9"
+            />
+            <text
+              x="426"
+              y="43"
+              className="fill-muted-foreground/80 font-mono text-[13px]"
+            >
+              30°
+            </text>
+          </g>
 
-          {/* Interactive cursor tracking spotlight gradient */}
-          <radialGradient
-            id={`${uniqueId}-radial`}
-            r="190"
-            gradientUnits="userSpaceOnUse"
-            cx={mousePos.x}
-            cy={mousePos.y}
+          {/* Unified Interactive 3D PS Artwork - Includes both characters and the space between them */}
+          <motion.g
+            id="ps-unified-interactive"
+            onClick={handleArtClick}
+            animate={{
+              x: parallaxX,
+              y: parallaxY,
+              scale: clicked ? 0.965 : 1,
+            }}
+            transition={
+              clicked
+                ? { duration: 0.16, ease: "easeOut" }
+                : { type: "spring", stiffness: 200, damping: 24 }
+            }
+            className="cursor-pointer select-none outline-none focus:outline-none focus-visible:outline-none ring-0 focus:ring-0 [-webkit-tap-highlight-color:transparent]"
+            style={{ transformOrigin: "270px 165px", outline: "none" }}
+            aria-label="Interactive 3D PS Artwork"
+            tabIndex={-1}
           >
-            <stop
-              offset="0%"
-              className="dark:[stop-color:#38bdf8] [stop-color:#3b82f6]"
-              stopOpacity="0.9"
-            />
-            <stop
-              offset="45%"
-              className="dark:[stop-color:#a855f7] [stop-color:#6366f1]"
-              stopOpacity="0.5"
-            />
-            <stop
-              offset="100%"
-              className="dark:[stop-color:#000000] [stop-color:#ffffff]"
-              stopOpacity="0"
-            />
-          </radialGradient>
-        </defs>
-
-        {/* Ambient isometric background dashed projection lines (non-clickable) */}
-        <g
-          stroke="var(--stroke-line)"
-          strokeWidth="0.85"
-          strokeDasharray="4 3"
-          className="pointer-events-none"
-        >
-          {/* Diagonal axis passing through the characters along the isometric grid */}
-          <path d="M56.08 276.5L483.9 29.5" />
-          <path d="M39.63 115.0L335.81 286.0" />
-          <path d="M204.17 20.0L500.36 191.0" />
-        </g>
-
-        {/* Unified Interactive 3D PS Artwork - Includes both characters and the space between them */}
-        <motion.g
-          id="ps-unified-interactive"
-          onClick={handleArtClick}
-          animate={clicked ? { scale: [1, 0.965, 1.02, 1] } : {}}
-          transition={{ duration: 0.3, ease: "easeOut" }}
-          className="cursor-pointer select-none outline-none focus:outline-none focus-visible:outline-none ring-0 focus:ring-0 [-webkit-tap-highlight-color:transparent]"
-          style={{ transformOrigin: "270px 165px", outline: "none" }}
-          aria-label="Interactive 3D PS Artwork"
-          tabIndex={-1}
-        >
-          {/* Transparent hit area: Covers P, S, AND the space between them so clicking anywhere triggers sound */}
-          <path
-            d={HIT_AREA_PATH}
-            fill="transparent"
-            className="cursor-pointer outline-none focus:outline-none"
-            style={{ outline: "none" }}
-          />
-
-          {/* Character P - Lower-Left Position on Isometric Grid */}
-          <g id="char-p" className="pointer-events-none">
-            {/* Extruded 3D Walls with Downward Grounded Presence */}
+            {/* Transparent hit area: Covers P, S, AND the space between them so clicking anywhere triggers sound */}
             <path
-              d={P_GEOMETRY.walls}
-              className="fill-background/95 transition-colors duration-200"
-            />
-            <path
-              d={P_GEOMETRY.walls}
-              fill={`url(#${uniqueId}-pattern)`}
-              opacity="0.45"
+              d={HIT_AREA_PATH}
+              fill="transparent"
+              className="cursor-pointer outline-none focus:outline-none"
+              style={{ outline: "none" }}
             />
 
-            {/* Solid Top Faces with Open Center Hole */}
-            <path
-              d={P_GEOMETRY.topFaces}
-              fillRule="evenodd"
-              className="fill-background transition-colors duration-200"
-            />
-            {/* Top Faces Hatch Pattern */}
-            <path
-              d={P_GEOMETRY.topFaces}
-              fillRule="evenodd"
-              fill={`url(#${uniqueId}-pattern)`}
-            />
+            {/* Character P - Lower-Left Position on Isometric Grid */}
+            <g id="char-p" className="pointer-events-none">
+              {/* Extruded 3D Walls with Downward Grounded Presence */}
+              <path
+                d={P_GEOMETRY.walls}
+                className="fill-background/95 transition-colors duration-200"
+              />
+              <path
+                d={P_GEOMETRY.walls}
+                fill={`url(#${uniqueId}-pattern)`}
+                opacity="0.45"
+              />
 
-            {/* Wireframe Strokes */}
-            <path
-              d={P_GEOMETRY.strokes}
-              stroke="var(--stroke)"
-              strokeWidth="1.15"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-            {/* Spotlight Accent */}
-            <path
-              d={P_GEOMETRY.strokes}
-              stroke={`url(#${uniqueId}-radial)`}
-              strokeWidth="1.6"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className="transition-opacity duration-150"
-              style={{ opacity: isHovered ? 1 : 0.6 }}
-            />
-          </g>
+              {/* Solid Top Faces with Open Center Hole */}
+              <path
+                d={P_GEOMETRY.topFaces}
+                fillRule="evenodd"
+                className="fill-background transition-colors duration-200"
+              />
+              {/* Top Faces Hatch Pattern */}
+              <path
+                d={P_GEOMETRY.topFaces}
+                fillRule="evenodd"
+                fill={`url(#${uniqueId}-pattern)`}
+              />
 
-          {/* Character S - Upper-Right Position on Isometric Grid */}
-          <g id="char-s" className="pointer-events-none">
-            {/* Extruded 3D Walls with Downward Grounded Presence */}
-            <path
-              d={S_GEOMETRY.walls}
-              className="fill-background/95 transition-colors duration-200"
-            />
-            <path
-              d={S_GEOMETRY.walls}
-              fill={`url(#${uniqueId}-pattern)`}
-              opacity="0.45"
-            />
+              {/* Wireframe Strokes */}
+              <path
+                d={P_GEOMETRY.strokes}
+                stroke="var(--stroke)"
+                strokeWidth="1.15"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              {/* Spotlight Accent */}
+              <path
+                d={P_GEOMETRY.strokes}
+                stroke={`url(#${uniqueId}-radial)`}
+                strokeWidth="1.6"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="transition-opacity duration-150"
+                style={{ opacity: isHovered ? 1 : 0.6 }}
+              />
+            </g>
 
-            {/* Solid Top Faces */}
-            <path
-              d={S_GEOMETRY.topFaces}
-              className="fill-background transition-colors duration-200"
-            />
-            {/* Top Faces Hatch Pattern */}
-            <path
-              d={S_GEOMETRY.topFaces}
-              fill={`url(#${uniqueId}-pattern)`}
-            />
+            {/* Character S - Upper-Right Position on Isometric Grid */}
+            <g id="char-s" className="pointer-events-none">
+              {/* Extruded 3D Walls with Downward Grounded Presence */}
+              <path
+                d={S_GEOMETRY.walls}
+                className="fill-background/95 transition-colors duration-200"
+              />
+              <path
+                d={S_GEOMETRY.walls}
+                fill={`url(#${uniqueId}-pattern)`}
+                opacity="0.45"
+              />
 
-            {/* Wireframe Strokes */}
-            <path
-              d={S_GEOMETRY.strokes}
-              stroke="var(--stroke)"
-              strokeWidth="1.15"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-            {/* Spotlight Accent */}
-            <path
-              d={S_GEOMETRY.strokes}
-              stroke={`url(#${uniqueId}-radial)`}
-              strokeWidth="1.6"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className="transition-opacity duration-150"
-              style={{ opacity: isHovered ? 1 : 0.6 }}
-            />
-          </g>
-        </motion.g>
-      </svg>
+              {/* Solid Top Faces */}
+              <path
+                d={S_GEOMETRY.topFaces}
+                className="fill-background transition-colors duration-200"
+              />
+              {/* Top Faces Hatch Pattern */}
+              <path
+                d={S_GEOMETRY.topFaces}
+                fill={`url(#${uniqueId}-pattern)`}
+              />
+
+              {/* Wireframe Strokes */}
+              <path
+                d={S_GEOMETRY.strokes}
+                stroke="var(--stroke)"
+                strokeWidth="1.15"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              {/* Spotlight Accent */}
+              <path
+                d={S_GEOMETRY.strokes}
+                stroke={`url(#${uniqueId}-radial)`}
+                strokeWidth="1.6"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="transition-opacity duration-150"
+                style={{ opacity: isHovered ? 1 : 0.6 }}
+              />
+            </g>
+          </motion.g>
+
+          {/* Acoustic Click Ripple Shockwaves */}
+          {clickRipples.map((r) => (
+            <g key={r.id} className="pointer-events-none">
+              <motion.circle
+                cx={r.x}
+                cy={r.y}
+                initial={{ r: 4, opacity: 0.85, strokeWidth: 2 }}
+                animate={{ r: 84, opacity: 0, strokeWidth: 0.5 }}
+                transition={{ duration: 0.65, ease: "easeOut" }}
+                fill="none"
+                className="stroke-primary"
+              />
+              <motion.circle
+                cx={r.x}
+                cy={r.y}
+                initial={{ r: 2, opacity: 0.6, strokeWidth: 1.5 }}
+                animate={{ r: 52, opacity: 0, strokeWidth: 0.5 }}
+                transition={{ duration: 0.48, ease: "easeOut" }}
+                fill="none"
+                className="stroke-sky-400"
+              />
+            </g>
+          ))}
+        </svg>
+      </div>
     </figure>
   );
 }

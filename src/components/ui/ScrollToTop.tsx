@@ -41,7 +41,7 @@ export function ScrollToTop() {
 
   return (
     <div
-      className={`fixed bottom-6 right-6 z-50 transition-all duration-300 pointer-events-none ${
+      className={`fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-50 transition-all duration-300 pointer-events-none ${
         visible
           ? "opacity-100 translate-y-0 scale-100"
           : "opacity-0 translate-y-4 scale-90"

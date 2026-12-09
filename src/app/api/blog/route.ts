@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
-import { getAllBlogPosts } from "@/lib/blogs";
+import { getBlogPostsMerged } from "@/lib/portfolioStore";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
   try {
-    const posts = getAllBlogPosts();
+    const posts = await getBlogPostsMerged({ noCache: true });
     return NextResponse.json({ posts });
   } catch (error) {
     console.error("Error fetching blog posts:", error);

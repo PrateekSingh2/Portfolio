@@ -8,7 +8,13 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: "*",
         allow: ["/", "/api/og", "/llms.txt"],
-        disallow: ["/api/terminal/", "/api/cp/", "/api/github/"],
+        disallow: [
+          "/admin",
+          "/api/admin/",
+          "/api/terminal/",
+          "/api/cp/",
+          "/api/github/",
+        ],
       },
       // Explicitly allow modern AI agent crawlers for AgentEO
       {

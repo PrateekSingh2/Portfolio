@@ -33,7 +33,8 @@ const QUOTES: QuoteItem[] = [
     author: "Donald E. Knuth",
   },
   {
-    quote: "The function of good software is to make the complex appear simple.",
+    quote:
+      "The function of good software is to make the complex appear simple.",
     author: "Grady Booch",
   },
   {
@@ -41,11 +42,13 @@ const QUOTES: QuoteItem[] = [
     author: "Brian Kernighan",
   },
   {
-    quote: "Any fool can write code that a computer can understand. Good programmers write code that humans can understand.",
+    quote:
+      "Any fool can write code that a computer can understand. Good programmers write code that humans can understand.",
     author: "Martin Fowler",
   },
   {
-    quote: "Programs must be written for people to read, and only incidentally for machines to execute.",
+    quote:
+      "Programs must be written for people to read, and only incidentally for machines to execute.",
     author: "Harold Abelson",
   },
   {
@@ -57,11 +60,13 @@ const QUOTES: QuoteItem[] = [
     author: "Bill Gates",
   },
   {
-    quote: "Walking on water and developing software from a specification are easy if both are frozen.",
+    quote:
+      "Walking on water and developing software from a specification are easy if both are frozen.",
     author: "Edward V. Berard",
   },
   {
-    quote: "The most important property of a program is whether it accomplishes the intention of its user.",
+    quote:
+      "The most important property of a program is whether it accomplishes the intention of its user.",
     author: "C.A.R. Hoare",
   },
   {
@@ -75,17 +80,20 @@ export function DailyQuote() {
 
   React.useEffect(() => {
     // Dynamic daily quote calculation advancing every 24 hours at midnight
-    const now = new Date();
-    const dayNumber = Math.floor(
-      (now.getTime() - now.getTimezoneOffset() * 60000) / 86400000
-    );
-    const selected = QUOTES[Math.abs(dayNumber) % QUOTES.length];
-    setDailyQuote(selected);
+    const t = setTimeout(() => {
+      const now = new Date();
+      const dayNumber = Math.floor(
+        (now.getTime() - now.getTimezoneOffset() * 60000) / 86400000,
+      );
+      const selected = QUOTES[Math.abs(dayNumber) % QUOTES.length];
+      setDailyQuote(selected);
+    }, 0);
+    return () => clearTimeout(t);
   }, []);
 
   return (
-    <div className="py-10 px-4 max-w-3xl mx-auto w-full relative">
-      <div className="relative rounded-2xl bg-black/[0.02] dark:bg-white/[0.03] backdrop-blur-xs border border-black/10 dark:border-white/10 p-6 sm:p-9 shadow-none">
+    <div className="px-4 sm:px-5 py-6 sm:py-8 w-full relative">
+      <div className="relative rounded-2xl bg-black/[0.02] dark:bg-white/[0.03] backdrop-blur-xs border border-black/10 dark:border-white/10 p-6 sm:p-8 shadow-none">
         {/* Faint watermark quotation mark safely positioned without clipping */}
         <svg
           className="absolute left-5 sm:left-7 top-4 sm:top-5 w-20 h-20 sm:w-24 sm:h-24 text-black/[0.04] dark:text-white/[0.04] pointer-events-none select-none z-0"

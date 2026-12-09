@@ -1,14 +1,30 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getBlogPostBySlug, getAllBlogSlugs } from "@/lib/blogs";
+import { getAllBlogSlugs } from "@/lib/blogs";
+import {
+  getBlogPostMergedBySlug,
+  getBlogPostsMerged,
+  getProfileContent,
+} from "@/lib/portfolioStore";
 import { BlogArticleClient } from "@/components/sections/BlogArticleClient";
+
+export const revalidate = 60;
+export const dynamicParams = true;
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://prateekdev.me";
 
-// Pre-render all blog slugs statically for instant load & SEO indexation
+// Pre-render all blog slugs (including Firestore-managed posts) for instant load & SEO indexation
 export async function generateStaticParams() {
-  const slugs = getAllBlogSlugs();
-  return slugs.map((slug) => ({ slug }));
+  const slugSet = new Set<string>(getAllBlogSlugs());
+  try {
+    const posts = await getBlogPostsMerged();
+    for (const post of posts) {
+      if (post.slug) slugSet.add(post.slug);
+    }
+  } catch {
+    // Fall back to bundled static slugs when remote store is unavailable during build
+  }
+  return Array.from(slugSet).map((slug) => ({ slug }));
 }
 
 // Generate dynamic SEO metadata for each article
@@ -18,7 +34,7 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const post = getBlogPostBySlug(slug);
+  const post = await getBlogPostMergedBySlug(slug);
 
   if (!post) {
     return {
@@ -90,7 +106,10 @@ export default async function BlogPostPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const post = getBlogPostBySlug(slug);
+  const [post, profile] = await Promise.all([
+    getBlogPostMergedBySlug(slug),
+    getProfileContent(),
+  ]);
 
   if (!post) {
     notFound();
@@ -127,7 +146,9 @@ export default async function BlogPostPage({
       "@type": "Person",
       name: "Prateek Singh",
       url: siteUrl,
-      image: `${siteUrl}/images/profile.png`,
+      image:
+        profile.avatarUrl ||
+        "https://res.cloudinary.com/dmmv8phgq/image/upload/v1796792595/portfolio/profile/ogjsp9uasepe5bikquur.png",
     },
     datePublished: post.publishedAt,
     dateModified: post.publishedAt,
@@ -147,7 +168,7 @@ export default async function BlogPostPage({
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(techArticleJsonLd) }}
       />
-      <BlogArticleClient post={post} />
+      <BlogArticleClient post={post} profileAvatarUrl={profile.avatarUrl} />
     </>
   );
 }

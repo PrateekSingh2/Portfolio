@@ -1855,9 +1855,9 @@ export function CliTerminalClient() {
   };
 
   return (
-    <div className="min-h-screen bg-[#060910] text-slate-100 flex flex-col p-3 sm:p-6 md:p-8 font-sans">
+    <div className="min-h-screen bg-[#060910] text-slate-100 flex flex-col p-2.5 sm:p-6 md:p-8 font-sans">
       {/* Top Navigation Bar */}
-      <div className="max-w-5xl mx-auto w-full flex items-center justify-between pb-4 border-b border-white/10 select-none">
+      <div className="max-w-5xl mx-auto w-full flex items-center justify-between gap-2 pb-2.5 sm:pb-4 border-b border-white/10 select-none">
         <Link
           href="/"
           className="flex items-center gap-2 px-3 py-1.5 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 hover:border-white/20 text-xs font-mono text-muted-foreground hover:text-white transition-all cursor-pointer group"
@@ -1884,10 +1884,10 @@ export function CliTerminalClient() {
         transition={{
           layout: { duration: 0.35, ease: [0.16, 1, 0.3, 1] },
         }}
-        className={`w-full flex-1 rounded-2xl border border-white/15 bg-[#090d16]/95 backdrop-blur-2xl shadow-2xl flex flex-col overflow-hidden ${
+        className={`w-full flex-1 rounded-xl sm:rounded-2xl border border-white/15 bg-[#090d16]/95 backdrop-blur-2xl shadow-2xl flex flex-col overflow-hidden ${
           isMaximized
             ? "fixed inset-0 z-50 rounded-none border-none w-screen h-screen my-0"
-            : "max-w-5xl mx-auto my-4 sm:my-6 min-h-[620px]"
+            : "max-w-5xl mx-auto my-2 sm:my-6 min-h-[calc(100dvh-105px)] sm:min-h-[620px]"
         }`}
       >
         {/* Terminal Header Bar (Authentic macOS Traffic Light style) */}
@@ -1983,7 +1983,7 @@ export function CliTerminalClient() {
 
         {/* Terminal Body with Scrollable Output */}
         <div
-          className="flex-1 p-4 sm:p-6 overflow-y-auto space-y-3.5 font-mono text-xs select-text cursor-text leading-relaxed"
+          className="flex-1 p-3 sm:p-6 overflow-y-auto space-y-3 sm:space-y-3.5 font-mono text-xs select-text cursor-text leading-relaxed"
           onClick={() => inputRef.current?.focus()}
         >
           {showBanner && <WelcomeBanner onRunCommand={executeCommand} />}
@@ -2057,7 +2057,7 @@ export function CliTerminalClient() {
         </div>
 
         {/* Terminal Status Footer */}
-        <div className="px-4 py-2 bg-[#0e1424] border-t border-white/10 flex items-center justify-between text-[11px] font-mono text-muted-foreground/60 select-none">
+        <div className="px-3 sm:px-4 py-2 bg-[#0e1424] border-t border-white/10 flex flex-wrap items-center justify-between gap-1.5 text-[10px] sm:text-[11px] font-mono text-muted-foreground/60 select-none">
           <div>
             Press <kbd className="text-white/80 font-bold">Tab</kbd> or{" "}
             <kbd className="text-white/80 font-bold">→</kbd> to accept

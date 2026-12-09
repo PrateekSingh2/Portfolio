@@ -4,13 +4,46 @@ import * as React from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { Search, Tag, X, FileText } from "lucide-react";
+import { motion } from "framer-motion";
+import {
+  Search,
+  Tag,
+  X,
+  FileText,
+  Eye,
+  SlidersHorizontal,
+  ChevronDown,
+  Check,
+  ArrowRight,
+  Loader2,
+} from "lucide-react";
+import { startNavigationProgress } from "@/components/ui/NavigationProgress";
 import { Footer } from "@/components/layout/Footer";
-import { BlogPost } from "@/lib/blogs";
+import { Spotlight } from "@/components/ui/Spotlight";
+import type { ManagedBlogPost } from "@/lib/portfolioStore";
+import {
+  FullScreenBand,
+  HatchedSeparator,
+  SectionHeaderBand,
+  WidthDimensionRule,
+} from "@/components/ui/ArchitecturalLayout";
 
-export function BlogListClient({ initialPosts }: { initialPosts: BlogPost[] }) {
+const DEFAULT_PROFILE_AVATAR_URL =
+  "https://res.cloudinary.com/dmmv8phgq/image/upload/v1796792595/portfolio/profile/ogjsp9uasepe5bikquur.png";
+
+export function BlogListClient({
+  initialPosts,
+  profileAvatarUrl,
+}: {
+  initialPosts: ManagedBlogPost[];
+  profileAvatarUrl?: string;
+}) {
   const router = useRouter();
-  const [posts] = React.useState<BlogPost[]>(initialPosts);
+  const [posts] = React.useState<ManagedBlogPost[]>(initialPosts);
+  const [activeTag, setActiveTag] = React.useState<string>("ALL");
+  const [filterOpen, setFilterOpen] = React.useState(false);
+  const [viewsMap, setViewsMap] = React.useState<Record<string, number>>({});
+  const filterMenuRef = React.useRef<HTMLDivElement>(null);
 
   // Command Palette Popup Modal State
   const [openSearch, setOpenSearch] = React.useState(false);
@@ -19,11 +52,109 @@ export function BlogListClient({ initialPosts }: { initialPosts: BlogPost[] }) {
   const [expandedTags, setExpandedTags] = React.useState<
     Record<string, boolean>
   >({});
+  const [expandedExcerpts, setExpandedExcerpts] = React.useState<
+    Record<string, boolean>
+  >({});
+  const [navigatingSlug, setNavigatingSlug] = React.useState<string | null>(
+    null,
+  );
+
+  const openArticle = React.useCallback(
+    (slug: string) => {
+      const target = `/blog/${slug}`;
+      setNavigatingSlug(slug);
+      startNavigationProgress(target);
+      router.push(target);
+    },
+    [router],
+  );
+
+  // Warm the Next.js router cache for the top articles so clicks feel instant
+  React.useEffect(() => {
+    posts.slice(0, 4).forEach((post) => {
+      router.prefetch(`/blog/${post.slug}`);
+    });
+  }, [posts, router]);
 
   const modalInputRef = React.useRef<HTMLInputElement>(null);
   const itemRefs = React.useRef<(HTMLDivElement | null)[]>([]);
 
-  const toggleTags = (slug: string) => {
+  const toggleExcerpt = (slug: string, e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setExpandedExcerpts((prev) => ({ ...prev, [slug]: !prev[slug] }));
+  };
+
+  // Fetch live article view counts
+  React.useEffect(() => {
+    let active = true;
+    fetch("/api/blog/views")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { views?: Record<string, number> } | null) => {
+        if (active && data?.views) {
+          setViewsMap(data.views);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Close filter menu on outside click or Escape
+  React.useEffect(() => {
+    if (!filterOpen) return;
+    const handlePointerDown = (e: MouseEvent) => {
+      if (
+        filterMenuRef.current &&
+        !filterMenuRef.current.contains(e.target as Node)
+      ) {
+        setFilterOpen(false);
+      }
+    };
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setFilterOpen(false);
+    };
+    window.addEventListener("mousedown", handlePointerDown);
+    window.addEventListener("keydown", handleEsc);
+    return () => {
+      window.removeEventListener("mousedown", handlePointerDown);
+      window.removeEventListener("keydown", handleEsc);
+    };
+  }, [filterOpen]);
+
+  // Derive topic filter list with counts from all articles
+  const topicFilters = React.useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const p of posts) {
+      for (const t of p.tags || []) {
+        const clean = t.trim();
+        if (clean) counts.set(clean, (counts.get(clean) || 0) + 1);
+      }
+    }
+    return [
+      { label: "ALL", count: posts.length },
+      ...Array.from(counts.entries()).map(([label, count]) => ({
+        label,
+        count,
+      })),
+    ];
+  }, [posts]);
+
+  const filteredPosts = React.useMemo(() => {
+    if (activeTag === "ALL") return posts;
+    return posts.filter((p) =>
+      p.tags?.some((t) => t.toLowerCase() === activeTag.toLowerCase()),
+    );
+  }, [posts, activeTag]);
+
+  const totalViews = React.useMemo(() => {
+    return posts.reduce((acc, p) => acc + (viewsMap[p.slug] || 0), 0);
+  }, [posts, viewsMap]);
+
+  const toggleTags = (slug: string, e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
     setExpandedTags((prev) => ({ ...prev, [slug]: !prev[slug] }));
   };
 
@@ -106,142 +237,354 @@ export function BlogListClient({ initialPosts }: { initialPosts: BlogPost[] }) {
       const selected = modalFilteredPosts[selectedIndex];
       if (selected) {
         setOpenSearch(false);
-        router.push(`/blog/${selected.slug}`);
+        openArticle(selected.slug);
       }
     }
   };
 
   return (
-    <div className="min-h-screen flex flex-col justify-between pt-24 sm:pt-28 px-4 font-sans">
-      <div className="max-w-3xl mx-auto w-full">
-        {/* ================================================================= */}
-        {/* Top Header: Heading "Blog Posts" with Small Compact Search Button */}
-        {/* ================================================================= */}
-        <div className="flex items-center justify-between gap-4 mb-8 pb-3 border-b border-black/[0.08] dark:border-white/[0.08]">
-          <h1 className="text-2xl sm:text-3xl font-bold font-sans tracking-tight text-foreground">
-            Blog Posts
-          </h1>
+    <div className="min-h-screen bg-transparent text-foreground relative overflow-hidden flex flex-col justify-between font-sans transition-colors duration-300">
+      <Spotlight />
 
-          {/* Compact search button with Ctrl + K shortcut badge */}
-          <button
-            type="button"
-            onClick={() => setOpenSearch(true)}
-            className="flex items-center gap-2 px-2.5 sm:px-3 py-1.5 rounded-lg border border-black/10 dark:border-white/10 bg-white/40 dark:bg-white/[0.03] hover:border-black/25 dark:hover:border-white/25 hover:bg-black/[0.02] dark:hover:bg-white/[0.05] text-xs font-mono text-muted-foreground hover:text-foreground transition-all cursor-pointer shadow-2xs group"
-            title="Search blog posts (Ctrl + K)"
-          >
-            <Search className="w-3.5 h-3.5 group-hover:text-primary transition-colors shrink-0" />
-            <span className="hidden sm:inline text-muted-foreground">
-              Type to search...
-            </span>
-            <span className="inline sm:hidden">Search</span>
-            <kbd className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded border border-black/10 dark:border-white/10 bg-black/[0.03] dark:bg-white/[0.06] text-[10px] text-muted-foreground font-mono">
-              Ctrl K
-            </kbd>
-          </button>
-        </div>
+      <main className="w-full pt-[68px] relative z-10 flex-grow">
+        <WidthDimensionRule />
 
-        {/* ================================================================= */}
-        {/* Article List directly placed on the page                          */}
-        {/* ================================================================= */}
-        {posts.length > 0 ? (
-          <div>
-            {posts.map((post) => (
-              <React.Fragment key={post.slug}>
-                <article className="py-2">
-                  {/* Title */}
-                  <h2 className="text-xl sm:text-2xl font-bold font-sans tracking-tight text-foreground hover:text-primary transition-colors">
-                    <Link href={`/blog/${post.slug}`}>{post.title}</Link>
-                  </h2>
+        {/* Enclosed Page Heading + Ctrl K Search Trigger */}
+        <SectionHeaderBand
+          title="Blog Posts"
+          as="h1"
+          borderTop
+          rightSlot={
+            <button
+              type="button"
+              onClick={() => setOpenSearch(true)}
+              className="flex items-center gap-2 px-2.5 sm:px-3 py-1.5 rounded-lg border border-black/[0.09] dark:border-white/[0.11] bg-white/[0.08] dark:bg-white/[0.03] backdrop-blur-xs hover:border-primary/40 hover:bg-white/[0.16] dark:hover:bg-white/[0.06] text-xs font-mono text-muted-foreground hover:text-foreground transition-all cursor-pointer shadow-2xs group"
+              title="Search blog posts (Ctrl + K)"
+            >
+              <Search className="w-3.5 h-3.5 group-hover:text-primary transition-colors shrink-0" />
+              <span className="hidden sm:inline text-muted-foreground">
+                Search articles...
+              </span>
+              <span className="inline sm:hidden">Search</span>
+              <kbd className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded border border-black/10 dark:border-white/10 bg-black/[0.04] dark:bg-white/[0.06] text-[10px] text-muted-foreground font-mono">
+                Ctrl K
+              </kbd>
+            </button>
+          }
+        />
 
-                  {/* Author Avatar, Name, Published Date */}
-                  <div className="flex items-center flex-wrap gap-x-2 gap-y-1 mt-2 mb-2.5 text-xs sm:text-[13px] font-sans text-muted-foreground">
-                    <Link
-                      href="/#hero"
-                      className="flex items-center gap-1.5 group hover:opacity-90 transition-opacity"
-                      title="View author profile"
+        {/* Enclosed Topic Filter Dropdown & Telemetry Band */}
+        <FullScreenBand>
+          <div className="px-3.5 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
+            {/* Left: Single Merged Filter Dropdown */}
+            <div
+              className="flex items-center gap-2 relative"
+              ref={filterMenuRef}
+            >
+              <button
+                type="button"
+                onClick={() => setFilterOpen((prev) => !prev)}
+                aria-expanded={filterOpen}
+                aria-haspopup="listbox"
+                className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border text-xs font-mono transition-all cursor-pointer ${
+                  activeTag !== "ALL" || filterOpen
+                    ? "border-primary/40 bg-primary/[0.08] text-foreground"
+                    : "border-black/[0.09] dark:border-white/[0.11] bg-white/[0.08] dark:bg-white/[0.03] backdrop-blur-xs text-muted-foreground hover:text-foreground hover:border-black/25 dark:hover:border-white/25"
+                }`}
+              >
+                <SlidersHorizontal className="w-3.5 h-3.5 text-primary shrink-0" />
+                <span className="text-muted-foreground">Filter:</span>
+                <span className="font-semibold text-foreground">
+                  {activeTag === "ALL" ? "All Topics" : activeTag}
+                </span>
+                <ChevronDown
+                  className={`w-3.5 h-3.5 text-muted-foreground transition-transform duration-200 ${
+                    filterOpen ? "rotate-180" : ""
+                  }`}
+                />
+              </button>
+
+              {activeTag !== "ALL" && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveTag("ALL");
+                    setFilterOpen(false);
+                  }}
+                  className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-black/10 dark:border-white/10 text-[11px] font-mono text-muted-foreground hover:text-foreground hover:border-black/25 dark:hover:border-white/25 transition-colors cursor-pointer"
+                  title="Clear topic filter"
+                >
+                  <X className="w-3 h-3" />
+                  <span>Reset</span>
+                </button>
+              )}
+
+              {filterOpen && (
+                <div
+                  role="listbox"
+                  aria-label="Filter blog posts by topic"
+                  className="absolute left-0 top-full mt-2 w-64 max-h-72 overflow-y-auto z-40 rounded-xl border border-black/[0.15] dark:border-white/[0.18] bg-white/95 dark:bg-[#0c1017]/95 backdrop-blur-xl shadow-xl p-1.5 space-y-0.5 animate-in fade-in-0 zoom-in-95 duration-150"
+                >
+                  {topicFilters.map(({ label, count }) => {
+                    const isSelected =
+                      activeTag.toLowerCase() === label.toLowerCase();
+                    return (
+                      <button
+                        key={label}
+                        type="button"
+                        role="option"
+                        aria-selected={isSelected}
+                        onClick={() => {
+                          setActiveTag(label);
+                          setFilterOpen(false);
+                        }}
+                        className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-xs font-mono transition-colors cursor-pointer ${
+                          isSelected
+                            ? "bg-primary/10 text-primary font-semibold"
+                            : "text-muted-foreground hover:bg-black/[0.04] dark:hover:bg-white/[0.06] hover:text-foreground"
+                        }`}
+                      >
+                        <span className="flex items-center gap-2 truncate">
+                          <Check
+                            className={`w-3.5 h-3.5 shrink-0 ${
+                              isSelected ? "opacity-100" : "opacity-0"
+                            }`}
+                          />
+                          <span className="truncate">
+                            {label === "ALL" ? "All Topics" : label}
+                          </span>
+                        </span>
+                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-black/[0.04] dark:bg-white/[0.06] text-muted-foreground tabular-nums shrink-0">
+                          {String(count).padStart(2, "0")}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            {/* Right: Well-placed Article Count & Total Reads */}
+            <div className="inline-flex items-center divide-x divide-black/[0.09] dark:divide-white/[0.11] rounded-lg border border-black/[0.09] dark:border-white/[0.11] bg-white/[0.08] dark:bg-white/[0.03] backdrop-blur-xs text-[11px] font-mono text-muted-foreground tabular-nums shrink-0">
+              <span className="px-2.5 py-1 whitespace-nowrap">
+                <strong className="font-semibold text-foreground">
+                  {String(filteredPosts.length).padStart(2, "0")}
+                </strong>{" "}
+                {filteredPosts.length === 1 ? "article" : "articles"}
+              </span>
+              {totalViews > 0 && (
+                <span className="px-2.5 py-1 inline-flex items-center gap-1.5 whitespace-nowrap">
+                  <Eye className="w-3 h-3 text-primary/85 shrink-0" />
+                  <strong className="font-semibold text-foreground">
+                    {totalViews.toLocaleString()}
+                  </strong>{" "}
+                  Total reads
+                </span>
+              )}
+            </div>
+          </div>
+        </FullScreenBand>
+
+        <HatchedSeparator />
+
+        {/* Glassy Editorial Article Boxes */}
+        <FullScreenBand borderBottom={false}>
+          <div className="p-3.5 sm:p-5 space-y-4 sm:space-y-5">
+            {filteredPosts.length > 0 ? (
+              filteredPosts.map((post, idx) => {
+                const views = viewsMap[post.slug];
+                const isTagsExpanded = !!expandedTags[post.slug];
+                const isExcerptExpanded = !!expandedExcerpts[post.slug];
+                const showSeeMore = post.excerpt.length > 95;
+                const readLabel = post.readingTime
+                  ? post.readingTime.toLowerCase().includes("read")
+                    ? post.readingTime
+                    : `${post.readingTime} read`
+                  : null;
+
+                return (
+                  <motion.article
+                    key={post.slug}
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: idx * 0.05, duration: 0.3 }}
+                    onMouseEnter={() => router.prefetch(`/blog/${post.slug}`)}
+                    onFocus={() => router.prefetch(`/blog/${post.slug}`)}
+                    onClick={() => openArticle(post.slug)}
+                    className="group relative p-4 sm:p-5 rounded-2xl border border-black/[0.09] dark:border-white/[0.11] bg-white/[0.07] dark:bg-white/[0.03] backdrop-blur-sm hover:bg-white/[0.16] dark:hover:bg-white/[0.055] hover:border-primary/35 shadow-[0_4px_20px_-8px_rgba(0,0,0,0.05)] dark:shadow-[0_6px_24px_-8px_rgba(0,0,0,0.4)] transition-all duration-200 cursor-pointer"
+                  >
+                    <div
+                      className={
+                        post.coverImage
+                          ? "grid grid-cols-1 sm:grid-cols-[1fr_185px] gap-4 items-start"
+                          : ""
+                      }
                     >
-                      <div className="w-5 h-5 rounded-full overflow-hidden shrink-0 border border-black/10 dark:border-white/15 relative">
-                        <Image
-                          src={post.authorAvatar || "/images/profile.png"}
-                          alt={post.author}
-                          width={20}
-                          height={20}
-                          className="object-cover w-full h-full"
-                        />
-                      </div>
-                      <span className="font-semibold text-sky-600 dark:text-sky-400 group-hover:underline">
-                        {post.author}
-                      </span>
-                    </Link>
-                    <span>•</span>
-                    <span>published on {post.publishedAt}</span>
-                    {post.readingTime && (
-                      <>
-                        <span>•</span>
-                        <span>{post.readingTime} read</span>
-                      </>
-                    )}
-                  </div>
+                      <div className="min-w-0">
+                        {/* Title */}
+                        <h2 className="text-lg sm:text-[22px] font-bold font-sans tracking-tight text-foreground group-hover:text-primary transition-colors leading-snug">
+                          <Link
+                            href={`/blog/${post.slug}`}
+                            onClick={(e) => e.stopPropagation()}
+                            className="focus:outline-none"
+                          >
+                            {post.title}
+                          </Link>
+                        </h2>
 
-                  {/* Desktop view (sm and up): clean excerpt without inline 'show more' */}
-                  <p className="hidden sm:block text-[#64748b] dark:text-[#94a3b8] text-[15px] font-sans leading-relaxed mb-3.5 line-clamp-2">
-                    {post.excerpt}
-                  </p>
+                        {/* Author Avatar + Name • Published • Read Time • Views */}
+                        <div className="flex items-center flex-wrap gap-x-2 gap-y-1 mt-2 text-xs sm:text-[13px] font-sans text-muted-foreground">
+                          <Link
+                            href="/#hero"
+                            onClick={(e) => e.stopPropagation()}
+                            className="inline-flex items-center gap-1.5 group/author hover:opacity-90 transition-opacity"
+                            title="View author profile"
+                          >
+                            <div className="w-5 h-5 rounded-full overflow-hidden shrink-0 border border-black/15 dark:border-white/20 bg-background relative">
+                              <Image
+                                src={
+                                  profileAvatarUrl ||
+                                  post.authorAvatar ||
+                                  DEFAULT_PROFILE_AVATAR_URL
+                                }
+                                alt={post.author}
+                                width={20}
+                                height={20}
+                                className="object-cover w-full h-full"
+                              />
+                            </div>
+                            <span className="font-semibold text-primary group-hover/author:underline">
+                              {post.author}
+                            </span>
+                          </Link>
 
-                  {/* Mobile view (< sm): truncated short description with 'show more' button */}
-                  <div className="block sm:hidden mb-3 text-sm font-sans leading-relaxed text-[#64748b] dark:text-[#94a3b8]">
-                    <span>
-                      {post.excerpt.length > 105
-                        ? `${post.excerpt.slice(0, 105).trim()}... `
-                        : `${post.excerpt} `}
-                    </span>
-                    <Link
-                      href={`/blog/${post.slug}`}
-                      className="inline-flex items-center text-xs font-semibold text-sky-600 dark:text-sky-400 hover:underline whitespace-nowrap cursor-pointer"
-                    >
-                      show more →
-                    </Link>
-                  </div>
+                          <span>•</span>
+                          <span>published on {post.publishedAt}</span>
 
-                  {/* Bottom Row: Read More on left, Tags with +X pile on right */}
-                  <div className="flex items-center justify-between text-xs sm:text-[13px] font-sans gap-3">
-                    <Link
-                      href={`/blog/${post.slug}`}
-                      className="text-sky-600 dark:text-sky-400 font-semibold hover:underline shrink-0 flex items-center gap-1 group"
-                    >
-                      <span>Read Article</span>
-                      <span className="transition-transform duration-200 group-hover:translate-x-0.5">
-                        →
-                      </span>
-                    </Link>
-
-                    {/* Mobile-optimized Tag row: show 1st tag + (+X) pile button */}
-                    <div className="flex items-center gap-1.5 text-muted-foreground min-w-0 justify-end">
-                      <Tag className="w-3.5 h-3.5 rotate-90 shrink-0 text-muted-foreground/70" />
-                      {post.tags && post.tags.length > 0 && (
-                        <div className="flex items-center gap-1.5 flex-wrap justify-end">
-                          {expandedTags[post.slug] ? (
+                          {readLabel && (
                             <>
-                              <span>{post.tags.join(", ")}</span>
+                              <span>•</span>
+                              <span>{readLabel}</span>
+                            </>
+                          )}
+
+                          {typeof views === "number" && views > 0 && (
+                            <>
+                              <span>•</span>
+                              <span className="inline-flex items-center gap-1 tabular-nums">
+                                <Eye className="w-3 h-3 opacity-75" />
+                                {views.toLocaleString()}
+                              </span>
+                            </>
+                          )}
+                        </div>
+
+                        {/* Excerpt (2 lines by default with See more toggle) */}
+                        <div className="mt-2.5">
+                          <p
+                            className={`text-sm sm:text-[15px] text-muted-foreground font-sans leading-relaxed ${
+                              isExcerptExpanded ? "" : "line-clamp-2"
+                            }`}
+                          >
+                            {post.excerpt}
+                          </p>
+                          {showSeeMore && (
+                            <button
+                              type="button"
+                              onClick={(e) => toggleExcerpt(post.slug, e)}
+                              className="mt-1 inline-flex items-center gap-1 text-xs font-mono font-semibold text-primary hover:underline underline-offset-4 cursor-pointer"
+                            >
+                              {isExcerptExpanded ? "See less" : "See more"}
+                            </button>
+                          )}
+                        </div>
+                      </div>
+
+                      {post.coverImage && (
+                        <Link
+                          href={`/blog/${post.slug}`}
+                          onClick={(e) => e.stopPropagation()}
+                          className="block rounded-xl overflow-hidden border border-black/[0.12] dark:border-white/[0.14] aspect-video sm:aspect-[16/10] bg-black/[0.03] dark:bg-white/[0.03] shrink-0"
+                        >
+                          <img
+                            src={post.coverImage}
+                            alt={post.title}
+                            loading="lazy"
+                            className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
+                          />
+                        </Link>
+                      )}
+                    </div>
+
+                    {/* Bottom Row: Read Article -> on Left, First Tag + +N on Right */}
+                    <div className="mt-3.5 pt-3 border-t border-black/[0.08] dark:border-white/[0.09] flex flex-wrap items-center justify-between gap-3 text-xs sm:text-[13px] font-sans">
+                      <Link
+                        href={`/blog/${post.slug}`}
+                        prefetch={true}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setNavigatingSlug(post.slug);
+                          startNavigationProgress(`/blog/${post.slug}`);
+                        }}
+                        className="inline-flex items-center gap-1 font-semibold text-primary hover:underline underline-offset-4 shrink-0 group/read"
+                      >
+                        {navigatingSlug === post.slug ? (
+                          <>
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                            <span>Opening...</span>
+                          </>
+                        ) : (
+                          <>
+                            <span>Read Article</span>
+                            <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover/read:translate-x-0.5" />
+                          </>
+                        )}
+                      </Link>
+
+                      {post.tags && post.tags.length > 0 && (
+                        <div className="flex items-center gap-1.5 text-muted-foreground min-w-0 justify-end flex-wrap">
+                          <Tag className="w-3.5 h-3.5 rotate-90 shrink-0 text-muted-foreground/70" />
+                          {isTagsExpanded ? (
+                            <>
+                              {post.tags.map((tag) => (
+                                <button
+                                  key={tag}
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setActiveTag(tag);
+                                  }}
+                                  className="px-2 py-0.5 rounded-full text-[11px] font-mono border border-black/10 dark:border-white/15 bg-black/[0.03] dark:bg-white/[0.05] hover:border-primary/40 hover:text-primary transition-colors cursor-pointer"
+                                >
+                                  {tag}
+                                </button>
+                              ))}
                               <button
                                 type="button"
-                                onClick={() => toggleTags(post.slug)}
-                                className="ml-1 text-[10px] font-mono px-1.5 py-0.5 rounded-full border border-black/10 dark:border-white/10 hover:bg-black/5 dark:hover:bg-white/5 transition-colors cursor-pointer text-muted-foreground hover:text-foreground"
+                                onClick={(e) => toggleTags(post.slug, e)}
+                                className="text-[10px] font-mono px-1.5 py-0.5 rounded-full border border-black/10 dark:border-white/10 hover:bg-black/5 dark:hover:bg-white/5 transition-colors cursor-pointer text-muted-foreground hover:text-foreground"
                                 title="Collapse tags"
                               >
-                                collapse
+                                less
                               </button>
                             </>
                           ) : (
                             <>
-                              <span className="truncate max-w-[130px] sm:max-w-none">
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setActiveTag(post.tags[0]);
+                                }}
+                                className="text-xs font-sans text-muted-foreground hover:text-primary transition-colors truncate max-w-[140px] sm:max-w-none cursor-pointer"
+                              >
                                 {post.tags[0]}
-                              </span>
+                              </button>
                               {post.tags.length > 1 && (
                                 <button
                                   type="button"
-                                  onClick={() => toggleTags(post.slug)}
-                                  className="inline-flex items-center justify-center px-1.5 py-0.2 rounded-full text-[11px] font-mono font-medium border border-black/15 dark:border-white/15 bg-black/[0.04] dark:bg-white/[0.06] hover:bg-black/10 dark:hover:bg-white/10 text-foreground transition-colors cursor-pointer shrink-0"
+                                  onClick={(e) => toggleTags(post.slug, e)}
+                                  className="inline-flex items-center justify-center px-1.5 py-0.5 rounded-full text-[11px] font-mono font-medium border border-black/15 dark:border-white/15 bg-black/[0.04] dark:bg-white/[0.06] hover:bg-black/10 dark:hover:bg-white/10 text-foreground transition-colors cursor-pointer shrink-0"
                                   title={`View ${post.tags.length - 1} more tags`}
                                 >
                                   +{post.tags.length - 1}
@@ -252,24 +595,30 @@ export function BlogListClient({ initialPosts }: { initialPosts: BlogPost[] }) {
                         </div>
                       )}
                     </div>
-                  </div>
-                </article>
-
-                {/* Subtle dashed divider line after each article */}
-                <div className="border-b border-dashed border-neutral-300 dark:border-neutral-700/60 my-6 sm:my-8" />
-              </React.Fragment>
-            ))}
+                  </motion.article>
+                );
+              })
+            ) : (
+              <div className="px-4 sm:px-5 py-14 text-center space-y-3 rounded-2xl border border-black/[0.09] dark:border-white/[0.11] bg-white/[0.06] dark:bg-white/[0.025] backdrop-blur-sm">
+                <p className="text-muted-foreground font-mono text-sm">
+                  No articles found for topic &ldquo;{activeTag}&rdquo;.
+                </p>
+                {activeTag !== "ALL" && (
+                  <button
+                    type="button"
+                    onClick={() => setActiveTag("ALL")}
+                    className="px-3 py-1.5 rounded-lg border border-black/15 dark:border-white/15 text-xs font-mono hover:border-primary text-foreground transition-colors cursor-pointer"
+                  >
+                    Reset Topic Filter
+                  </button>
+                )}
+              </div>
+            )}
           </div>
-        ) : (
-          <div className="text-center py-12 text-muted-foreground font-mono text-sm">
-            No articles found.
-          </div>
-        )}
-      </div>
+        </FullScreenBand>
+      </main>
 
-      {/* ================================================================= */}
-      {/* Sleek, Featherlight Command Palette Modal (Ctrl + K)              */}
-      {/* ================================================================= */}
+      {/* Command Palette Modal (Ctrl + K) */}
       {openSearch && (
         <div
           role="dialog"
@@ -293,7 +642,7 @@ export function BlogListClient({ initialPosts }: { initialPosts: BlogPost[] }) {
                   setSelectedIndex(0);
                 }}
                 onKeyDown={handleModalKeyDown}
-                placeholder="Search articles..."
+                placeholder="Search articles by title, tag, or summary..."
                 aria-label="Search articles"
                 className="w-full bg-transparent text-sm font-sans text-foreground placeholder:text-muted-foreground/50 focus:outline-none"
               />
@@ -319,7 +668,7 @@ export function BlogListClient({ initialPosts }: { initialPosts: BlogPost[] }) {
               </kbd>
             </div>
 
-            {/* Uncluttered Results List */}
+            {/* Results List */}
             <div className="max-h-72 overflow-y-auto p-1.5 space-y-0.5 font-sans">
               {modalFilteredPosts.length > 0 ? (
                 modalFilteredPosts.map((item, idx) => {
@@ -330,10 +679,13 @@ export function BlogListClient({ initialPosts }: { initialPosts: BlogPost[] }) {
                       ref={(el) => {
                         itemRefs.current[idx] = el;
                       }}
-                      onMouseEnter={() => setSelectedIndex(idx)}
+                      onMouseEnter={() => {
+                        setSelectedIndex(idx);
+                        router.prefetch(`/blog/${item.slug}`);
+                      }}
                       onClick={() => {
                         setOpenSearch(false);
-                        router.push(`/blog/${item.slug}`);
+                        openArticle(item.slug);
                       }}
                       className={`flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl cursor-pointer transition-colors ${
                         isSelected
@@ -380,7 +732,7 @@ export function BlogListClient({ initialPosts }: { initialPosts: BlogPost[] }) {
               )}
             </div>
 
-            {/* Featherlight Minimalist Footer */}
+            {/* Footer */}
             <div className="px-3.5 py-2 border-t border-black/[0.06] dark:border-white/[0.06] bg-black/[0.01] dark:bg-white/[0.015] flex items-center justify-between text-[11px] font-mono text-muted-foreground/60 select-none">
               <div className="flex items-center gap-3">
                 <span className="flex items-center gap-1">

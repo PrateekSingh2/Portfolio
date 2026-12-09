@@ -1927,28 +1927,22 @@ export function DeveloperTerminal() {
 
   return (
     <>
-      {/* Floating Bottom-Left Pill Trigger Button */}
-      <div className="fixed bottom-6 left-6 z-40">
+      {/* Clean Floating Bottom-Left Pill Trigger Button */}
+      <div className="fixed bottom-4 left-4 sm:bottom-6 sm:left-6 z-40">
         <button
           type="button"
           onClick={() => {
             setIsMinimized(false);
             setIsOpen((prev) => !prev);
           }}
-          className="flex items-center gap-2 px-3 py-1.5 rounded-full border border-black/10 dark:border-white/10 bg-white/80 dark:bg-[#090d16]/80 hover:border-emerald-500/50 hover:bg-emerald-500/10 backdrop-blur-md shadow-lg text-xs font-mono text-foreground hover:text-emerald-400 transition-all cursor-pointer group"
+          className="inline-flex items-center gap-2 px-3.5 py-2 rounded-full border border-black/[0.08] dark:border-white/[0.1] bg-white/75 dark:bg-[#0c1017]/75 hover:border-primary/40 hover:bg-white/95 dark:hover:bg-[#111824]/95 backdrop-blur-xl shadow-sm hover:shadow-md text-xs font-mono font-medium text-muted-foreground hover:text-foreground transition-all duration-200 cursor-pointer active:scale-95 group"
           title="Toggle Developer Terminal (` or ~)"
+          aria-label="Toggle Developer Terminal"
         >
-          <span className="relative flex h-2 w-2">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-            <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
+          <Terminal className="w-3.5 h-3.5 text-primary/80 group-hover:text-primary transition-colors" />
+          <span className="hidden sm:inline">
+            {isMinimized ? "CLI •" : "CLI"}
           </span>
-          <Terminal className="w-3.5 h-3.5 text-emerald-500 group-hover:scale-110 transition-transform" />
-          <span className="font-semibold hidden sm:inline">
-            {isMinimized ? "CLI (minimized)" : "CLI"}
-          </span>
-          <kbd className="hidden sm:inline-block px-1 rounded border border-black/10 dark:border-white/10 bg-black/5 dark:bg-white/10 text-[9px] text-muted-foreground">
-            ~
-          </kbd>
         </button>
       </div>
 

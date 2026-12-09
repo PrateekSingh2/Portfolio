@@ -14,7 +14,7 @@ export const metadata: Metadata = {
     type: "website",
     images: [
       {
-        url: "/images/profile.png",
+        url: "https://res.cloudinary.com/dmmv8phgq/image/upload/v1796792595/portfolio/profile/ogjsp9uasepe5bikquur.png",
         width: 800,
         height: 800,
         alt: "Contact Prateek Singh",
@@ -26,7 +26,9 @@ export const metadata: Metadata = {
     title: "Contact | Prateek Singh",
     description:
       "Get in touch with Prateek Singh for software engineering collaborations.",
-    images: ["/images/profile.png"],
+    images: [
+      "https://res.cloudinary.com/dmmv8phgq/image/upload/v1796792595/portfolio/profile/ogjsp9uasepe5bikquur.png",
+    ],
   },
 };
 

@@ -17,6 +17,8 @@ import {
   ChevronUp,
   ListOrdered,
   Eye,
+  Maximize2,
+  X,
 } from "lucide-react";
 import Prism from "prismjs";
 import "prismjs/components/prism-python";
@@ -321,13 +323,48 @@ function slugify(text: string) {
     .replace(/\s+/g, "-");
 }
 
-export function BlogArticleClient({ post }: { post: BlogPost }) {
+export function BlogArticleClient({
+  post,
+  profileAvatarUrl,
+}: {
+  post: BlogPost;
+  profileAvatarUrl?: string;
+}) {
   const [activeSection, setActiveSection] = React.useState<string>("");
   const [copiedLink, setCopiedLink] = React.useState(false);
   const [isContentExpanded, setIsContentExpanded] = React.useState(true);
   const [isMobileTocOpen, setIsMobileTocOpen] = React.useState(false);
   const [views, setViews] = React.useState<number | null>(null);
+  const [readProgress, setReadProgress] = React.useState(0);
+  const [lightboxImage, setLightboxImage] = React.useState<{
+    src: string;
+    alt: string;
+  } | null>(null);
   const tocContainerRef = React.useRef<HTMLDivElement>(null);
+
+  // Sync top scroll reading progress indicator & Esc lightbox closing
+  React.useEffect(() => {
+    const onScroll = () => {
+      const doc = document.documentElement;
+      const scrollTop = window.scrollY || doc.scrollTop;
+      const maxScroll = Math.max(1, doc.scrollHeight - window.innerHeight);
+      setReadProgress(
+        Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)),
+      );
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  React.useEffect(() => {
+    if (!lightboxImage) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setLightboxImage(null);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [lightboxImage]);
 
   // Track and update article-specific view counter (deduplicated per session)
   React.useEffect(() => {
@@ -495,11 +532,22 @@ export function BlogArticleClient({ post }: { post: BlogPost }) {
   };
 
   return (
-    <div className="min-h-screen flex flex-col justify-between pt-20 sm:pt-28 px-3.5 sm:px-6 font-sans overflow-x-clip">
+    <div className="min-h-screen flex flex-col justify-between pt-[76px] sm:pt-24 font-sans overflow-x-clip">
+      {/* Hairline Reading Progress Bar */}
+      <div
+        aria-hidden="true"
+        className="fixed top-0 left-0 right-0 z-[60] h-[2px] bg-transparent pointer-events-none"
+      >
+        <div
+          className="h-full bg-primary transition-[width] duration-150 ease-out"
+          style={{ width: `${readProgress}%` }}
+        />
+      </div>
+
       <article
         itemScope
         itemType="https://schema.org/TechArticle"
-        className="max-w-5xl mx-auto w-full"
+        className="max-w-5xl mx-auto w-full px-3.5 sm:px-6"
       >
         {/* Breadcrumb Path: Home / blog / slug (clickable except current slug) */}
         <div className="flex items-center justify-between mb-6 gap-2 sm:gap-3">
@@ -566,7 +614,11 @@ export function BlogArticleClient({ post }: { post: BlogPost }) {
             >
               <div className="w-6 h-6 rounded-full overflow-hidden shrink-0 border border-black/10 dark:border-white/15 relative">
                 <Image
-                  src={post.authorAvatar || "/images/profile.png"}
+                  src={
+                    profileAvatarUrl ||
+                    post.authorAvatar ||
+                    "https://res.cloudinary.com/dmmv8phgq/image/upload/v1796792595/portfolio/profile/ogjsp9uasepe5bikquur.png"
+                  }
                   alt={post.author}
                   width={24}
                   height={24}
@@ -689,24 +741,44 @@ export function BlogArticleClient({ post }: { post: BlogPost }) {
         )}
 
         {/* Two-Column Layout: Main Content + Sticky Expandable Side Panel */}
-        <div className="grid grid-cols-1 lg:grid-cols-[1fr_260px] gap-10 items-start relative">
+        <div className="grid grid-cols-1 lg:grid-cols-[1fr_260px] gap-6 lg:gap-10 items-start relative">
           {/* Main Markdown Article Column */}
           <main
             itemProp="articleBody"
-            className="min-w-0 prose dark:prose-invert max-w-none prose-neutral font-sans leading-relaxed text-foreground/90 pb-16"
+            className="min-w-0 prose dark:prose-invert max-w-none prose-neutral font-sans leading-relaxed text-foreground/90 pb-8 sm:pb-14"
           >
             <ReactMarkdown
               remarkPlugins={[remarkGfm]}
               components={{
-                // Responsive Image rendering at any position in the article without invalid p nesting
+                // Responsive Image rendering with interactive click-to-zoom Blueprint Lightbox
                 img({ src, alt }) {
                   if (!src) return null;
+                  const srcStr = typeof src === "string" ? src : "";
+                  const altStr = alt || "Article illustration";
                   return (
-                    <span className="block my-6 rounded-2xl overflow-hidden border border-black/10 dark:border-white/10 bg-black/[0.02] dark:bg-white/[0.02] shadow-sm">
+                    <span
+                      role="button"
+                      tabIndex={0}
+                      onClick={() =>
+                        srcStr && setLightboxImage({ src: srcStr, alt: altStr })
+                      }
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          if (srcStr)
+                            setLightboxImage({ src: srcStr, alt: altStr });
+                        }
+                      }}
+                      className="group/diagram block my-6 rounded-2xl overflow-hidden border border-black/15 dark:border-white/15 bg-black/[0.02] dark:bg-white/[0.02] shadow-sm cursor-zoom-in relative transition-colors hover:border-primary/40"
+                    >
+                      <span className="absolute top-2.5 right-2.5 z-10 inline-flex items-center gap-1 px-2 py-1 rounded-md bg-black/65 backdrop-blur-md text-white text-[10px] font-mono opacity-0 group-hover/diagram:opacity-100 transition-opacity">
+                        <Maximize2 className="w-3 h-3" />
+                        <span>Inspect</span>
+                      </span>
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
                         src={src}
-                        alt={alt || "Article illustration"}
+                        alt={altStr}
                         className="w-full h-auto object-cover max-h-[520px] select-none rounded-t-2xl block"
                         loading="lazy"
                       />
@@ -920,6 +992,41 @@ export function BlogArticleClient({ post }: { post: BlogPost }) {
           </aside>
         </div>
       </article>
+
+      {lightboxImage && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={lightboxImage.alt}
+          onClick={() => setLightboxImage(null)}
+          className="fixed inset-0 z-[100] bg-black/85 backdrop-blur-md flex flex-col items-center justify-center p-3 sm:p-6 animate-in fade-in-0 duration-150"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-5xl rounded-2xl border border-white/15 bg-[#090d14]/95 overflow-hidden shadow-2xl flex flex-col"
+          >
+            <div className="px-4 py-2.5 border-b border-white/10 flex items-center justify-between gap-3 text-xs font-mono text-white/80">
+              <span className="truncate">{lightboxImage.alt}</span>
+              <button
+                type="button"
+                onClick={() => setLightboxImage(null)}
+                className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-white/15 hover:bg-white/10 text-white/80 hover:text-white cursor-pointer shrink-0"
+              >
+                <span className="hidden sm:inline text-[10px]">ESC</span>
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+            <div className="p-2 sm:p-4 max-h-[82dvh] overflow-auto flex items-center justify-center bg-black/40">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={lightboxImage.src}
+                alt={lightboxImage.alt}
+                className="max-w-full max-h-[75dvh] object-contain rounded-lg select-none"
+              />
+            </div>
+          </div>
+        </div>
+      )}
 
       <Footer />
     </div>

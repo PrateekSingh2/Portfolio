@@ -1,40 +1,59 @@
 # Prateek Singh — Engineering Portfolio & Technical Journal
 
-> High-performance backend systems, distributed architectures, stateful LLM pipelines & competitive programming.
+> Second-year B.Tech AI student at MITS Gwalior building AI-powered products and the resilient backend systems behind them. Focused on architecture, clean schemas, trade-offs, and choosing the right stack before writing the first line of code. Open to SDE & AI Engineer internships.
 
 ## Overview
 - **Name:** Prateek Singh
-- **Role:** Software Systems Engineer & AI Systems Builder
+- **Education:** B.Tech in Artificial Intelligence, Madhav Institute of Technology & Science (MITS), Gwalior (2025–2029, 8.76 CPI)
+- **Location:** Gwalior, India
 - **Domain:** https://prateekdev.me
-- **Specializations:** Distributed Systems, High-Concurrency Backends, LangGraph State Machines, AST Parsing, Query Optimization, Algorithms & Data Structures.
-- **Competitive Programming Achievements:** CodeChef 3-Star (Rating 1600+), LeetCode Knight (Top 4.8%, 700+ solved), Codeforces Specialist.
+- **Focus Areas:** Generative AI, LLMs, RAG, AI Agents, LangGraph, Distributed Systems, High-Concurrency Backends, System Design, Algorithms & Data Structures
+- **Highlights:**
+  - 1st Place among 100+ teams at Stellar Hackathon
+  - LeetCode Knight (Peak Rating 1860, 1,000+ algorithmic problems solved)
+  - Founder of AlgoLib (2,500+ users)
+
+## Skills & Tech Stack
+- **AI & Agents:** Generative AI, LLMs, RAG, Vector DBs, AI Agents, LangChain, LangGraph
+- **Languages:** Python, Java, C++, TypeScript, JavaScript
+- **Frameworks & Backend:** FastAPI, Next.js, React, Node.js, Express, Tailwind CSS
+- **Databases & Cloud:** PostgreSQL, Supabase, Firebase, MySQL, AWS (EC2, S3), Docker, Kubernetes, Linux
 
 ## Key Projects
-- **SchemaAI:** Autonomous Natural Language to SQL & GraphQL middleware with AST query pruning, dynamic LangGraph state machine, vector schema embeddings, and zero-trust mutation guardrails.
-  - Link: https://prateekdev.me/projects
-  - Tech: Python, FastAPI, LangGraph, Qdrant Vector DB, AST Engine, Next.js.
-- **AlgoLib:** Real-time algorithmic visualizer and data structure benchmark suite with live telemetry.
-  - Link: https://prateekdev.me/projects
-- **Portfolio Developer CLI:** Authentic Unix-style interactive browser terminal with live DNS probing, HTTP proxy curl telemetry, and 60 FPS matrix digital rain.
-  - Route: https://prateekdev.me/cli
+- **AlgoLib (Founder):** DSA visualizer & learning platform serving 2,500+ users with a multi-language sandboxed code execution engine, interactive algorithm visualizer, live contests, and AI assistant (Vectoris). Led a 5-person team around serverless APIs, edge-level rate limiting, and strict validation.
+  - Live: https://algolib.netlify.app/
+  - GitHub: https://github.com/PrateekSingh2/algolib3.0
+- **Schema AI:** Generative AI engine turning natural language into SQL & GraphQL using LangGraph and Vector RAG (98% accuracy across 100 test prompts), with AST validation and guardrails that block unsafe mutations before execution.
+  - Live: https://ai-schema.netlify.app/
+  - GitHub: https://github.com/PrateekSingh2/SchemaAI
+- **FormForge:** AI-assisted dynamic multi-step form builder with schema validation and sub-50ms live preview rendering.
+  - Live: https://formsforge-coral.vercel.app/
+  - GitHub: https://github.com/PrateekSingh2/formsforge
+- **Avsar Kids:** Interactive web learning platform built for an NGO using React, TypeScript, Zustand, and Web Speech API.
+  - Live: https://study-avsar.netlify.app/
+  - GitHub: https://github.com/PrateekSingh2/AvsarNGO
+- **BLO (Virtual Voter Card System):** Offline-first desktop application using Python, Tkinter, and MySQL for local voter ID generation and record management.
+  - GitHub: https://github.com/PrateekSingh2/BLO
 
 ## Technical Articles & Research
-- **Building SchemaAI: Natural Language to SQL & GraphQL Engine:**
+- **Building SchemaAI: Natural Language to SQL & GraphQL Engine**
   - URL: https://prateekdev.me/blog/building-schema-ai-natural-language-sql-graphql-engine
-  - Summary: Deep dive into schema bloat, AST syntax tree manipulation, preventing SQL injection and destructive DDL mutations, dynamic graph-based query generation, and sub-100ms vector pruning.
-  - Key Topics: Python, LangGraph, AST, Vector DB, Security Guardrails, SQL, GraphQL.
-- **My First Tech Interview Experience: Generative AI Internship:**
+- **My First Tech Interview Experience: Generative AI Internship**
   - URL: https://prateekdev.me/blog/my-first-tech-interview-experience-generative-ai-internship
-  - Summary: Complete breakdown of modern software engineering interview rounds, system design questions, vector retrieval mechanics, live coding under pressure, and mental models for engineering success.
-  - Key Topics: Tech Interviews, Generative AI, System Design, Vector Retrieval, Career Growth.
+
+## Site Routes
+- **Home / Overview:** https://prateekdev.me/
+- **Projects:** https://prateekdev.me/projects
+- **Engineering Blog:** https://prateekdev.me/blog
+- **Contact:** https://prateekdev.me/contact
+- **Interactive CLI:** https://prateekdev.me/cli
 
 ## Profiles & Contact
-- **Website:** https://prateekdev.me
-- **Blog:** https://prateekdev.me/blog
-- **Interactive CLI:** https://prateekdev.me/cli
+- **Email:** prateeksinghrajawat2006@gmail.com
+- **Phone:** +91 9669677324
 - **GitHub:** https://github.com/PrateekSingh2
+- **LinkedIn:** https://www.linkedin.com/in/rajawatprateeksingh/
 - **LeetCode:** https://leetcode.com/u/prateek_singh7/
 - **CodeChef:** https://www.codechef.com/users/nice_trail_87
 - **Codeforces:** https://codeforces.com/profile/RajawatPrateekSingh
-- **LinkedIn:** https://www.linkedin.com/in/prateek-singh-rajawat/
-- **Email:** prateeksinghrajawat2006@gmail.com
+- **GeeksforGeeks:** https://www.geeksforgeeks.org/profile/rajawatprateeksingh
